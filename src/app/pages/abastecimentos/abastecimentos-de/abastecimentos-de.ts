@@ -9,6 +9,7 @@ import { ErroCarregarComponent } from '../../../shared/components/erro-carregar/
 import { ModalAbastecimentoComponent } from '../../../shared/components/modal-abastecimento/modal-abastecimento';
 import { mensagemDeErro } from '../../../shared/utils/erros';
 import { badgeCombustivel } from '../../../shared/utils/abastecimentos';
+import { CoresGrafico, aplicarCoresChartJs, comTransparencia, coresDoTema } from '../../../shared/utils/graficos';
 import { ClicavelDirective } from '../../../shared/directives/clicavel';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge';
 import { SeloHorarioSuspeitoComponent } from '../../../shared/components/selo-horario-suspeito/selo-horario-suspeito';
@@ -19,7 +20,6 @@ Chart.register(...registerables);
 export type AbastecimentosPor = 'motorista' | 'veiculo';
 
 const LAYOUT = { padding: { right: 20, bottom: 20 } };
-const CORES_PIZZA = ['rgba(255, 193, 7, 0.8)', 'rgba(244, 67, 54, 0.8)', 'rgba(76, 175, 80, 0.8)', 'rgba(33, 150, 243, 0.8)'];
 
 @Component({
   selector: 'app-abastecimentos-de',
@@ -34,6 +34,8 @@ export class AbastecimentosDeComponent implements OnInit, OnDestroy {
   @ViewChild('grafico3') grafico3?: ElementRef<HTMLCanvasElement>;
 
   private charts: Chart[] = [];
+  // Cores do tema, lidas de novo a cada vez que os gráficos são criados.
+  private cores: CoresGrafico = coresDoTema();
 
   por: AbastecimentosPor = 'motorista';
   // Login do motorista ou id do veículo, conforme "por".
@@ -115,6 +117,9 @@ export class AbastecimentosDeComponent implements OnInit, OnDestroy {
     const dados = this.abastecimentos();
     if (dados.length === 0) return;
 
+    this.cores = coresDoTema();
+    aplicarCoresChartJs(this.cores);
+
     // Motorista: mensal, combustível, por veículo. Veículo: mensal, evolução, combustível.
     const configs = this.por === 'motorista'
       ? [this.graficoMensal(dados), this.graficoCombustivel(dados), this.graficoPorVeiculo(dados)]
@@ -153,16 +158,16 @@ export class AbastecimentosDeComponent implements OnInit, OnDestroy {
           {
             label: 'Litros',
             data: labels.map(l => porMes[l].litros),
-            backgroundColor: 'rgba(63, 81, 181, 0.7)',
-            borderColor: '#3F51B5',
+            backgroundColor: comTransparencia(this.cores.serie1, 0.7),
+            borderColor: this.cores.serie1,
             borderWidth: 1,
             yAxisID: 'y'
           },
           {
             label: 'Valor (R$)',
             data: labels.map(l => porMes[l].valor),
-            backgroundColor: 'rgba(76, 175, 80, 0.7)',
-            borderColor: '#4CAF50',
+            backgroundColor: comTransparencia(this.cores.serie2, 0.7),
+            borderColor: this.cores.serie2,
             borderWidth: 1,
             yAxisID: 'y1'
           }
@@ -194,8 +199,8 @@ export class AbastecimentosDeComponent implements OnInit, OnDestroy {
         datasets: [{
           label: 'Litros consumidos',
           data: labels.map(l => porMes[l].litros),
-          borderColor: '#3F51B5',
-          backgroundColor: 'rgba(63, 81, 181, 0.1)',
+          borderColor: this.cores.serie1,
+          backgroundColor: comTransparencia(this.cores.serie1, 0.15),
           borderWidth: 2,
           fill: true,
           tension: 0.4
@@ -222,7 +227,8 @@ export class AbastecimentosDeComponent implements OnInit, OnDestroy {
         labels: Object.keys(porCombustivel),
         datasets: [{
           data: Object.values(porCombustivel),
-          backgroundColor: CORES_PIZZA.slice(0, Object.keys(porCombustivel).length),
+          backgroundColor: this.cores.pizza.slice(0, Object.keys(porCombustivel).length),
+          borderColor: this.cores.superficie,
           borderWidth: 2
         }]
       },
@@ -247,8 +253,8 @@ export class AbastecimentosDeComponent implements OnInit, OnDestroy {
         datasets: [{
           label: 'Litros',
           data: Object.values(porVeiculo),
-          backgroundColor: 'rgba(63, 81, 181, 0.7)',
-          borderColor: '#3F51B5',
+          backgroundColor: comTransparencia(this.cores.serie1, 0.7),
+          borderColor: this.cores.serie1,
           borderWidth: 1
         }]
       },

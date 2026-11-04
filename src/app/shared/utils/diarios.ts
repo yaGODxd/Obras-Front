@@ -1,5 +1,5 @@
 // Ciclo do diário na API: aberto -> fechado (pendente de assinatura) -> assinado.
-// O front nunca edita diário: só lê e verifica.
+// O front nunca edita o conteúdo nem assina: lê, verifica e (gestor) corrige medidor.
 
 const ROTULOS: Record<string, string> = {
   aberto: 'Aberto',
@@ -45,6 +45,11 @@ export function diariosParaRelatorio<T extends { status: string }>(
     diarios: somenteAssinados ? completos.filter(d => d.status === 'assinado') : completos,
     pendentes,
   };
+}
+
+// Coluna "Corrigido" dos relatórios (medidor corrigido pelo gestor). Sem o campo = não.
+export function rotuloCorrigido(d: { corrigido?: boolean }): 'Sim' | 'Não' {
+  return d.corrigido ? 'Sim' : 'Não';
 }
 
 export function avisoPendentes(pendentes: number, somenteAssinados: boolean): string {

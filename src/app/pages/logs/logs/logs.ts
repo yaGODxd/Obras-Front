@@ -8,6 +8,11 @@ import { ErroCarregarComponent } from '../../../shared/components/erro-carregar/
 import { mensagemDeErro } from '../../../shared/utils/erros';
 import { AvatarComponent } from '../../../shared/components/avatar/avatar';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge';
+import { instanteDaApi } from '../../../shared/utils/datas';
+import { acoesDoFiltro, badgeAcaoLog, rotuloAcaoLog } from '../../../shared/utils/logs';
+import { Ordenacao, ValorOrdenacao, ariaSortDaColuna, iconeOrdenacao, ordenarLista, proximaOrdenacao } from '../../../shared/utils/ordenacao';
+
+type ColunaLog = 'data' | 'usuario' | 'acao' | 'descricao';
 
 @Component({
   selector: 'app-logs',
@@ -26,17 +31,8 @@ export class LogsComponent implements OnInit {
   filtroInicio = signal('');
   filtroFim = signal('');
 
-  acoes = [
-    'LOGIN',
-    'CADASTRO',
-    'ATUALIZAR_PERFIL',
-    'ABRIR_DIARIO',
-    'FECHAR_DIARIO',
-    'ABASTECIMENTO',
-    'OCORRENCIA',
-    'MANUTENCAO_ABERTA',
-    'MANUTENCAO_STATUS'
-  ];
+  // As ações conhecidas (shared/utils/logs.ts) e qualquer código novo que apareça nos dados.
+  acoes = computed(() => acoesDoFiltro(this.logs().map(l => l.acao)));
 
   logsFiltrados = computed(() => {
     let lista = this.logs();
@@ -46,7 +42,8 @@ export class LogsComponent implements OnInit {
         l.usuarioLogin.toLowerCase().includes(termo) ||
         (l.usuarioNome?.toLowerCase().includes(termo) ?? false) ||
         l.descricao.toLowerCase().includes(termo) ||
-        l.acao.toLowerCase().includes(termo)
+        l.acao.toLowerCase().includes(termo) ||
+        rotuloAcaoLog(l.acao).toLowerCase().includes(termo)
       );
     }
     if (this.filtroAcao()) {
@@ -94,46 +91,49 @@ export class LogsComponent implements OnInit {
     this.carregarLogs();
   }
 
-  getCorAcao(acao: string): string {
-    const map: Record<string, string> = {
-      'LOGIN': 'badge-success',
-      'CADASTRO': 'badge-info',
-      'ATUALIZAR_PERFIL': 'badge-info',
-      'ABRIR_DIARIO': 'badge-primary',
-      'FECHAR_DIARIO': 'badge-neutral',
-      'ABASTECIMENTO': 'badge-warning',
-      'OCORRENCIA': 'badge-error',
-      'MANUTENCAO_ABERTA': 'badge-warning',
-      'MANUTENCAO_STATUS': 'badge-success'
-    };
-    return map[acao] ?? 'badge-ghost';
+  getCorAcao(acao: string): string { return badgeAcaoLog(acao); }
+  getLabelAcao(acao: string): string { return rotuloAcaoLog(acao); }
+
+  // ─── ordenação pelo cabeçalho (sem ordenação = ordem que a API devolveu) ───
+
+  readonly colunas: { chave: ColunaLog; titulo: string }[] = [
+    { chave: 'data', titulo: 'Data/Hora' },
+    { chave: 'usuario', titulo: 'Usuário' },
+    { chave: 'acao', titulo: 'Ação' },
+    { chave: 'descricao', titulo: 'Descrição' }
+  ];
+  ordenacao = signal<Ordenacao<ColunaLog> | null>(null);
+
+  // Ordena a lista já filtrada, antes de paginar.
+  logsOrdenados = computed(() => {
+    const o = this.ordenacao();
+    const lista = this.logsFiltrados();
+    return o ? ordenarLista(lista, l => this.valorParaOrdenar(l, o.coluna), o.direcao) : lista;
+  });
+
+  ordenarPor(coluna: ColunaLog): void { this.ordenacao.update(atual => proximaOrdenacao(atual, coluna)); }
+  ariaSort(coluna: ColunaLog): string { return ariaSortDaColuna(this.ordenacao(), coluna); }
+  icone(coluna: ColunaLog): string { return iconeOrdenacao(this.ordenacao(), coluna); }
+
+  private valorParaOrdenar(l: LogResponse, coluna: ColunaLog): ValorOrdenacao {
+    switch (coluna) {
+      case 'data': return instanteDaApi(l.criadoEm);
+      case 'usuario': return l.usuarioNome ?? l.usuarioLogin;
+      case 'acao': return this.getLabelAcao(l.acao);
+      case 'descricao': return l.descricao;
+    }
   }
 
-  getLabelAcao(acao: string): string {
-    const map: Record<string, string> = {
-      'LOGIN': 'Login',
-      'CADASTRO': 'Cadastro',
-      'ATUALIZAR_PERFIL': 'Perfil',
-      'ABRIR_DIARIO': 'Abriu Diário',
-      'FECHAR_DIARIO': 'Fechou Diário',
-      'ABASTECIMENTO': 'Abastecimento',
-      'OCORRENCIA': 'Ocorrência',
-      'MANUTENCAO_ABERTA': 'Manutenção Aberta',
-      'MANUTENCAO_STATUS': 'Status Manutenção'
-    };
-    return map[acao] ?? acao;
-  }
-
-  // Volta para a página 1 quando a busca, a ação ou a lista (novo período) muda.
+  // Volta para a página 1 quando a busca, a ação, a ordenação ou a lista (novo período) muda.
   paginaAtual = linkedSignal({
-    source: () => [this.busca(), this.filtroAcao(), this.logs()],
+    source: () => [this.busca(), this.filtroAcao(), this.ordenacao(), this.logs()],
     computation: () => 1
   });
 readonly porPagina = 10;
 
 logsPaginados = computed(() => {
   const inicio = (this.paginaAtual() - 1) * this.porPagina;
-  return this.logsFiltrados().slice(inicio, inicio + this.porPagina);
+  return this.logsOrdenados().slice(inicio, inicio + this.porPagina);
 });
 
 mudarPagina(p: number): void {

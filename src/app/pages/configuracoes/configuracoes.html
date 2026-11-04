@@ -109,28 +109,36 @@
           Tema do Sistema
         </h2>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <!-- Cada cartão usa o próprio tema (data-theme): a prévia mostra as cores reais dele. -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           @for (tema of temas; track tema.valor) {
             <div
-              class="card cursor-pointer transition-all border-2"
+              class="card cursor-pointer transition-all border-2 text-base-content"
               [attr.data-theme]="tema.valor"
               [class.border-primary]="temaSelecionado() === tema.valor"
-              [class.border-transparent]="temaSelecionado() !== tema.valor"
+              [class.border-base-300]="temaSelecionado() !== tema.valor"
               appClicavel [attr.aria-pressed]="temaSelecionado() === tema.valor"
               (click)="selecionarTema(tema.valor)">
-              <div class="card-body p-3 bg-base-100">
-                <div class="flex items-center gap-2 mb-2">
-                  <span class="text-xl">{{ tema.icone }}</span>
-                  <p class="font-medium text-sm text-base-content">{{ tema.label }}</p>
+              <div class="card-body p-4 gap-3">
+                <div class="flex items-center gap-2">
+                  <i class="ti {{ tema.icone }} text-xl" aria-hidden="true"></i>
+                  <p class="font-medium">{{ tema.rotulo }}</p>
                   @if (temaSelecionado() === tema.valor) {
-                    <i class="ti ti-check text-primary ml-auto"></i>
+                    <span class="ml-auto inline-flex items-center gap-1 text-sm font-medium">
+                      <i class="ti ti-circle-check-filled text-success" aria-hidden="true"></i> Selecionado
+                    </span>
                   }
                 </div>
-                <div class="flex gap-1">
-                  <div class="w-4 h-4 rounded bg-primary"></div>
-                  <div class="w-4 h-4 rounded bg-secondary"></div>
-                  <div class="w-4 h-4 rounded bg-accent"></div>
-                  <div class="w-4 h-4 rounded bg-base-200"></div>
+                <!-- Prévia: menu lateral, fundo da tela, card de resumo e card comum -->
+                <div class="flex h-16 rounded-lg overflow-hidden border border-base-300" aria-hidden="true">
+                  <div class="menu-fundo w-6 shrink-0"></div>
+                  <div class="flex-1 flex items-start gap-2 p-2">
+                    <div class="card-resumo rounded w-12 h-10"></div>
+                    <div class="bg-base-100 rounded flex-1 h-10 p-2 flex flex-col gap-1.5">
+                      <div class="h-1.5 w-3/4 rounded bg-base-content/60"></div>
+                      <div class="h-1.5 w-1/2 rounded bg-primary"></div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

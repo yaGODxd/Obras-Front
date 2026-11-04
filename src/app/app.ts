@@ -6,6 +6,7 @@ import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { AvisosComponent } from './shared/components/avisos/avisos';
+import { aplicarTema, lerTemaSalvo } from './shared/utils/temas';
 
 @Component({
   selector: 'app-root',
@@ -33,7 +34,6 @@ export class App implements OnInit {
   }
 
   ngOnInit(): void {
-    const tema = localStorage.getItem('tema') ?? 'obras-slate';
-    document.documentElement.setAttribute('data-theme', tema);
+    aplicarTema(lerTemaSalvo());
   }
 }

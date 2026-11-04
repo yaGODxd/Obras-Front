@@ -160,7 +160,7 @@
           <!-- Abastecimentos -->
           @if (abaAtiva() === 'abastecimentos') {
             @if (abastecimentos().length === 0) {
-              <div class="flex flex-col items-center py-8 gap-2 text-base-content/40">
+              <div class="flex flex-col items-center py-8 gap-2 text-base-content/60">
                 <i class="ti ti-droplet-off text-3xl"></i>
                 <p class="text-sm">Nenhum abastecimento registrado</p>
               </div>
@@ -201,7 +201,7 @@
           <!-- Ocorrências -->
           @if (abaAtiva() === 'ocorrencias') {
             @if (ocorrencias().length === 0) {
-              <div class="flex flex-col items-center py-8 gap-2 text-base-content/40">
+              <div class="flex flex-col items-center py-8 gap-2 text-base-content/60">
                 <i class="ti ti-circle-check text-3xl text-success"></i>
                 <p class="text-sm">Nenhuma ocorrência registrada</p>
               </div>
@@ -228,7 +228,7 @@
           <!-- Manutenções -->
           @if (abaAtiva() === 'manutencoes') {
             @if (manutencoes().length === 0) {
-              <div class="flex flex-col items-center py-8 gap-2 text-base-content/40">
+              <div class="flex flex-col items-center py-8 gap-2 text-base-content/60">
                 <i class="ti ti-tool text-3xl"></i>
                 <p class="text-sm">Nenhuma manutenção registrada</p>
               </div>
@@ -261,7 +261,7 @@
           <!-- Peças -->
           @if (abaAtiva() === 'pecas') {
             @if (manutencoes().length === 0 || manutencoes().every(m => m.pecas.length === 0)) {
-              <div class="flex flex-col items-center py-8 gap-2 text-base-content/40">
+              <div class="flex flex-col items-center py-8 gap-2 text-base-content/60">
                 <i class="ti ti-package text-3xl"></i>
                 <p class="text-sm">Nenhuma peça registrada</p>
               </div>
@@ -298,7 +298,7 @@
     </div>
 
   } @else {
-    <div class="flex flex-col items-center py-20 gap-3 text-base-content/40">
+    <div class="flex flex-col items-center py-20 gap-3 text-base-content/60">
       <i class="ti ti-truck-off text-4xl"></i>
       <p>Veículo não encontrado</p>
       <button class="btn btn-sm btn-outline" (click)="voltar()">Voltar</button>

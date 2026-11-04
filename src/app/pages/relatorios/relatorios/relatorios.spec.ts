@@ -68,17 +68,29 @@ describe('RelatoriosComponent', () => {
   it('não inclui abertos e mostra a situação de cada diário', async () => {
     const [cabecalho, ...linhas] = await gerarCsvDiarios(lista);
 
-    expect(cabecalho.endsWith('Situação')).toBe(true);
+    expect(cabecalho.endsWith('Situação;Corrigido')).toBe(true);
     expect(linhas.some(l => l.includes('Motorista 1'))).toBe(false);
-    expect(linhas.find(l => l.includes('Motorista 2'))?.endsWith('Pendente de assinatura')).toBe(true);
-    expect(linhas.find(l => l.includes('Motorista 3'))?.endsWith('Assinado')).toBe(true);
+    expect(linhas.find(l => l.includes('Motorista 2'))?.endsWith('Pendente de assinatura;Não')).toBe(true);
+    expect(linhas.find(l => l.includes('Motorista 3'))?.endsWith('Assinado;Não')).toBe(true);
+  });
+
+  it('medidor corrigido: usa os valores efetivos da API e marca "Sim"', async () => {
+    const d: DiarioResponse = {
+      ...diario('4', 'assinado'), medidorFinal: 160, medidorPercorrido: 60,
+      corrigido: true, medidorFinalOriginal: 150, motivoCorrecao: 'Digitado errado',
+    };
+    const [, linha] = await gerarCsvDiarios([d]);
+    const colunas = linha.split(';');
+    expect(colunas[7]).toBe('160');
+    expect(colunas[8]).toBe('60');
+    expect(colunas[10]).toBe('Sim');
   });
 
   it('formato do Excel em português: ";", vírgula decimal e data dd/MM/aaaa HH:mm', async () => {
     const d = { ...diario('9', 'assinado'), medidorInicial: 1234.5, medidorFinal: -12.5, destino: '=SOMA(A1)' };
     const [cabecalho, linha] = await gerarCsvDiarios([d]);
 
-    expect(cabecalho.split(';').length).toBe(10);
+    expect(cabecalho.split(';').length).toBe(11);
     const colunas = linha.split(';');
     expect(colunas[0]).toMatch(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
     expect(colunas[5]).toBe("'=SOMA(A1)"); // texto digitado: protegido contra fórmula

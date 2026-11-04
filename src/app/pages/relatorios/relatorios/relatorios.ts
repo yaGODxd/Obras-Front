@@ -17,9 +17,10 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { forkJoin } from 'rxjs';
 import { inicioDoDiaLocal, fimDoDiaLocal, formatarDataSemHora } from '../../../shared/utils/datas';
-import { avisoPendentes, diariosParaRelatorio, rotuloStatusDiario } from '../../../shared/utils/diarios';
+import { avisoPendentes, diariosParaRelatorio, rotuloCorrigido, rotuloStatusDiario } from '../../../shared/utils/diarios';
 import { AvisosService } from '../../../shared/services/avisos';
 import { rotuloStatusVeiculo } from '../../../shared/utils/veiculos';
+import { rotuloStatusManutencao, rotuloTipoManutencao } from '../../../shared/utils/manutencoes';
 import { ClicavelDirective } from '../../../shared/directives/clicavel';
 import { CelulaCsv, dataHoraCsv, fixo, montarCsv, numero, texto } from '../../../shared/utils/csv';
 import { formatarMoeda, formatarNumero } from '../../../shared/utils/formatos';
@@ -502,20 +503,21 @@ export class RelatoriosComponent implements OnInit {
     return montarCsv(
       ['Data', 'Veículo', 'Placa', 'Tipo', 'Descrição', 'Mecânico', 'Oficina', 'Custo MO', 'Custo Peças', 'Total', 'Status'],
       data.map((m): CelulaCsv[] => [
-        fixo(dataHoraCsv(m.abertaEm)), texto(m.veiculoDescricao), texto(m.veiculoPlaca), texto(m.tipo), texto(m.descricao),
+        fixo(dataHoraCsv(m.abertaEm)), texto(m.veiculoDescricao), texto(m.veiculoPlaca), fixo(rotuloTipoManutencao(m.tipo)), texto(m.descricao),
         texto(m.mecanicoResponsavel), texto(m.oficina), numero(m.custoMaoObra, 2), numero(m.custoPecas, 2),
-        numero(m.custoTotal, 2), texto(m.status)
+        numero(m.custoTotal, 2), fixo(rotuloStatusManutencao(m.status))
       ])
     );
   }
 
   private diariosParaCSV(data: DiarioResponse[]): string {
     return montarCsv(
-      ['Data Abertura', 'Data Fechamento', 'Motorista', 'Veículo', 'Placa', 'Destino', 'Med. Inicial', 'Med. Final', 'Percorrido', 'Situação'],
+      ['Data Abertura', 'Data Fechamento', 'Motorista', 'Veículo', 'Placa', 'Destino', 'Med. Inicial', 'Med. Final', 'Percorrido', 'Situação', 'Corrigido'],
+      // Medidores já vêm efetivos (corrigidos pelo gestor) da API.
       data.map((d): CelulaCsv[] => [
         fixo(dataHoraCsv(d.abertoEm)), fixo(dataHoraCsv(d.fechadoEm)), texto(d.motoristaNome), texto(d.veiculoDescricao),
         texto(d.veiculoPlaca), texto(d.destino), numero(d.medidorInicial), numero(d.medidorFinal), numero(d.medidorPercorrido),
-        fixo(rotuloStatusDiario(d.status))
+        fixo(rotuloStatusDiario(d.status)), fixo(rotuloCorrigido(d))
       ])
     );
   }
@@ -575,7 +577,7 @@ export class RelatoriosComponent implements OnInit {
     autoTable(doc, {
       startY: 42,
       head: [['Data', 'Veículo', 'Tipo', 'Descrição', 'Mecânico', 'MO', 'Peças', 'Total', 'Status']],
-      body: data.map(m => [this.formatarData(m.abertaEm), rotuloVeiculo(m.veiculoDescricao, m.veiculoPlaca), m.tipo, m.descricao, m.mecanicoResponsavel ?? '-', `${formatarMoeda(m.custoMaoObra)}`, `${formatarMoeda(m.custoPecas)}`, `${formatarMoeda(m.custoTotal)}`, m.status]),
+      body: data.map(m => [this.formatarData(m.abertaEm), rotuloVeiculo(m.veiculoDescricao, m.veiculoPlaca), rotuloTipoManutencao(m.tipo), m.descricao, m.mecanicoResponsavel ?? '-', `${formatarMoeda(m.custoMaoObra)}`, `${formatarMoeda(m.custoPecas)}`, `${formatarMoeda(m.custoTotal)}`, rotuloStatusManutencao(m.status)]),
       foot: [['', '', '', '', 'Total', `${formatarMoeda(data.reduce((acc, m) => acc + m.custoMaoObra, 0))}`, `${formatarMoeda(data.reduce((acc, m) => acc + m.custoPecas, 0))}`, `${formatarMoeda(data.reduce((acc, m) => acc + m.custoTotal, 0))}`, '']],
       styles: { fontSize: 8 }, headStyles: { fillColor: [63, 81, 181] },
       footStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' }
@@ -592,9 +594,9 @@ export class RelatoriosComponent implements OnInit {
     }
     autoTable(doc, {
       startY: aviso ? 47 : 42,
-      head: [['Data Abertura', 'Fechamento', 'Motorista', 'Veículo', 'Destino', 'Med. Inicial', 'Med. Final', 'Percorrido', 'Situação']],
-      body: data.map(d => [this.formatarData(d.abertoEm), this.formatarData(d.fechadoEm), d.motoristaNome, rotuloVeiculo(d.veiculoDescricao, d.veiculoPlaca), d.destino ?? '-', formatarNumero(d.medidorInicial, 1), formatarNumero(d.medidorFinal, 1) ?? '-', formatarNumero(d.medidorPercorrido, 1) ?? '-', rotuloStatusDiario(d.status)]),
-      foot: [['', '', '', '', 'Total percorrido', '', '', `${formatarNumero(data.reduce((acc, d) => acc + (d.medidorPercorrido ?? 0), 0), 1)}`, '']],
+      head: [['Data Abertura', 'Fechamento', 'Motorista', 'Veículo', 'Destino', 'Med. Inicial', 'Med. Final', 'Percorrido', 'Situação', 'Corrigido']],
+      body: data.map(d => [this.formatarData(d.abertoEm), this.formatarData(d.fechadoEm), d.motoristaNome, rotuloVeiculo(d.veiculoDescricao, d.veiculoPlaca), d.destino ?? '-', formatarNumero(d.medidorInicial, 1), formatarNumero(d.medidorFinal, 1) ?? '-', formatarNumero(d.medidorPercorrido, 1) ?? '-', rotuloStatusDiario(d.status), rotuloCorrigido(d)]),
+      foot: [['', '', '', '', 'Total percorrido', '', '', `${formatarNumero(data.reduce((acc, d) => acc + (d.medidorPercorrido ?? 0), 0), 1)}`, '', '']],
       styles: { fontSize: 8 }, headStyles: { fillColor: [63, 81, 181] },
       footStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' }
     });

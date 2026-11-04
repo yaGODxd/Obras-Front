@@ -9,6 +9,7 @@ import { PaginacaoComponent } from '../../shared/components/paginacao/paginacao'
 import { inicioDoDiaLocal, fimDoDiaLocal } from '../../shared/utils/datas';
 import { ErroCarregarComponent } from '../../shared/components/erro-carregar/erro-carregar';
 import { mensagemDeErro } from '../../shared/utils/erros';
+import { aplicarCoresChartJs, comTransparencia, coresDoTema } from '../../shared/utils/graficos';
 
 Chart.register(...registerables);
 import { AvatarComponent } from '../../shared/components/avatar/avatar';
@@ -147,6 +148,8 @@ export class Abastecimentos implements OnInit, OnDestroy {
     });
 
     const layoutPadding = { padding: { right: 20, bottom: 20 } };
+    const cores = coresDoTema();
+    aplicarCoresChartJs(cores);
 
     if (this.grafico1) {
       this.charts.push(new Chart(this.grafico1.nativeElement, {
@@ -157,16 +160,16 @@ export class Abastecimentos implements OnInit, OnDestroy {
             {
               label: 'Litros',
               data: labels.map(l => porMes[l].litros),
-              backgroundColor: 'rgba(63, 81, 181, 0.7)',
-              borderColor: '#3F51B5',
+              backgroundColor: comTransparencia(cores.serie1, 0.7),
+              borderColor: cores.serie1,
               borderWidth: 1,
               yAxisID: 'y'
             },
             {
               label: 'Valor (R$)',
               data: labels.map(l => porMes[l].valor),
-              backgroundColor: 'rgba(76, 175, 80, 0.7)',
-              borderColor: '#4CAF50',
+              backgroundColor: comTransparencia(cores.serie2, 0.7),
+              borderColor: cores.serie2,
               borderWidth: 1,
               yAxisID: 'y1'
             }
@@ -189,14 +192,14 @@ export class Abastecimentos implements OnInit, OnDestroy {
     }
 
     if (this.grafico2) {
-      const cores = ['rgba(255, 193, 7, 0.8)', 'rgba(244, 67, 54, 0.8)', 'rgba(76, 175, 80, 0.8)', 'rgba(33, 150, 243, 0.8)'];
       this.charts.push(new Chart(this.grafico2.nativeElement, {
         type: 'pie',
         data: {
           labels: Object.keys(porCombustivel),
           datasets: [{
             data: Object.values(porCombustivel),
-            backgroundColor: cores.slice(0, Object.keys(porCombustivel).length),
+            backgroundColor: cores.pizza.slice(0, Object.keys(porCombustivel).length),
+            borderColor: cores.superficie,
             borderWidth: 2
           }]
         },
@@ -220,8 +223,8 @@ export class Abastecimentos implements OnInit, OnDestroy {
           datasets: [{
             label: 'Litros',
             data: Object.values(porVeiculo),
-            backgroundColor: 'rgba(63, 81, 181, 0.7)',
-            borderColor: '#3F51B5',
+            backgroundColor: comTransparencia(cores.serie1, 0.7),
+            borderColor: cores.serie1,
             borderWidth: 1
           }]
         },

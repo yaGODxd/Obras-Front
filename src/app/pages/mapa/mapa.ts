@@ -121,12 +121,12 @@ export class MapaComponent implements OnInit, AfterViewInit, OnDestroy {
       criarElemento('p', `@${posicao.login}`, 'margin: 0 0 2px; color: #555; font-size: 12px')
     );
     if (posicao.veiculoDescricao) {
-      caixa.append(criarElemento('p', `🚛 ${rotuloVeiculo(posicao.veiculoDescricao, posicao.veiculoPlaca)}`, 'margin: 4px 0; font-size: 12px'));
+      caixa.append(criarElemento('p', `Veículo: ${rotuloVeiculo(posicao.veiculoDescricao, posicao.veiculoPlaca)}`, 'margin: 4px 0; font-size: 12px'));
     }
     if (posicao.destino) {
-      caixa.append(criarElemento('p', `📍 ${posicao.destino}`, 'margin: 4px 0; font-size: 12px'));
+      caixa.append(criarElemento('p', `Destino: ${posicao.destino}`, 'margin: 4px 0; font-size: 12px'));
     }
-    const atualizacao = criarElemento('p', 'Última atualização:', 'margin: 4px 0; font-size: 11px; color: #888');
+    const atualizacao = criarElemento('p', 'Última atualização:', 'margin: 4px 0; font-size: 11px; color: #555');
     atualizacao.append(
       document.createElement('br'),
       posicao.registradoEm ? new Date(posicao.registradoEm).toLocaleString('pt-BR') : '-'

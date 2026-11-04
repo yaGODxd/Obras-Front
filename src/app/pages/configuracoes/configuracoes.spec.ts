@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ConfiguracoesComponent } from './configuracoes';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../services/auth';
+import { AvisosService } from '../../shared/services/avisos';
 
 function eventoArquivo(arquivo: File): Event {
   const input = document.createElement('input');
@@ -62,6 +63,44 @@ describe('Configuracoes', () => {
 
     await vi.waitFor(() => expect(component.fotoPerfil()).toBe(btoa(String.fromCharCode(1, 2, 3, 250))));
     expect(component.fotoPreview()?.startsWith('data:image/png;base64,')).toBe(true);
+  });
+
+  describe('tema do sistema', () => {
+    const cartoes = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('[data-theme][aria-pressed]'));
+
+    it('só dois cartões, Claro e Escuro, cada um no próprio tema e com ícone Tabler', () => {
+      const lista = cartoes();
+      expect(lista.map(c => c.getAttribute('data-theme'))).toEqual(['obras-slate', 'obras-dark']);
+      expect(lista[0].textContent).toContain('Claro');
+      expect(lista[1].textContent).toContain('Escuro');
+      expect(lista[0].querySelector('.ti-sun')).not.toBeNull();
+      expect(lista[1].querySelector('.ti-moon')).not.toBeNull();
+    });
+
+    it('Claro começa selecionado (padrão), com a marca escrita', () => {
+      const [claro, escuro] = cartoes();
+      expect(claro.getAttribute('aria-pressed')).toBe('true');
+      expect(claro.textContent).toContain('Selecionado');
+      expect(escuro.getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('escolher Escuro aplica, salva e avisa', async () => {
+      cartoes()[1].click();
+      await fixture.whenStable();
+
+      expect(document.documentElement.getAttribute('data-theme')).toBe('obras-dark');
+      expect(localStorage.getItem('tema')).toBe('obras-dark');
+      expect(cartoes()[1].getAttribute('aria-pressed')).toBe('true');
+      expect(TestBed.inject(AvisosService).avisos().map(a => a.texto)).toContain('Tema aplicado!');
+    });
+
+    it('tema salvo que saiu (ex.: obras-ocean) cai no Claro e é corrigido', () => {
+      localStorage.setItem('tema', 'obras-ocean');
+      component.ngOnInit();
+      expect(component.temaSelecionado()).toBe('obras-slate');
+      expect(localStorage.getItem('tema')).toBe('obras-slate');
+      expect(document.documentElement.getAttribute('data-theme')).toBe('obras-slate');
+    });
   });
 
   describe('uso das fotos (Informações do Sistema)', () => {

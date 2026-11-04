@@ -51,6 +51,7 @@ describe('serviços da API (divisão do UsuarioService)', () => {
     ['listarResumoMensal', () => s(DiarioService).listarResumoMensal(), 'GET', '/diarios/resumo-mensal'],
     ['buscarDiarioAberto', () => s(DiarioService).buscarDiarioAberto('joao'), 'GET', '/diarios/aberto/joao'],
     ['verificarDiario', () => s(DiarioService).verificarDiario('d1'), 'GET', '/diarios/d1/verificar'],
+    ['corrigirMedidores', () => s(DiarioService).corrigirMedidores('d1', { medidorFinal: 1250, motivo: 'Digitado errado', propagar: true }), 'PUT', '/diarios/d1/medidores'],
 
     ['listarPosicoesAtuais', () => s(RastreamentoService).listarPosicoesAtuais(), 'GET', '/rastreamento/posicoes'],
     ['buscarPontosDiario', () => s(RastreamentoService).buscarPontosDiario('d1'), 'GET', '/rastreamento/diario/d1'],

@@ -1,8 +1,7 @@
   <div class="flex min-h-screen">
 
   <!-- Celular/tablet (< 1024 px): barra superior com o botão do menu -->
-  <header class="lg:hidden fixed top-0 inset-x-0 h-12 z-40 flex items-center gap-2 px-2 text-white"
-    style="background-color: #1C2B3A;">
+  <header class="menu-fundo lg:hidden fixed top-0 inset-x-0 h-12 z-40 flex items-center gap-2 px-2 text-white">
     <button type="button" class="btn btn-ghost btn-sm btn-square text-white"
       aria-label="Abrir menu" aria-controls="menu-lateral" [attr.aria-expanded]="menuMovelAberto()"
       (click)="abrirMenuMovel()">
@@ -15,13 +14,12 @@
     <div class="lg:hidden fixed inset-0 bg-black/50 z-40" aria-hidden="true" (click)="fecharMenuMovel()"></div>
   }
 
-  <!-- No computador fica fixo ao lado; no celular desliza por cima da tela. Cores mantidas. -->
+  <!-- No computador fica fixo ao lado; no celular desliza por cima da tela. Cor do fundo pelo tema (menu-fundo). -->
   <nav id="menu-lateral" aria-label="Menu principal"
-    class="flex flex-col h-screen fixed lg:sticky top-0 left-0 shrink-0 transition-all duration-300 z-50 lg:z-40 overflow-y-auto"
+    class="menu-fundo flex flex-col h-screen fixed lg:sticky top-0 left-0 shrink-0 transition-all duration-300 z-50 lg:z-40 overflow-y-auto"
     [ngClass]="{ 'max-lg:-translate-x-full': !menuMovelAberto() }"
     [class.w-64]="sidebarAberta"
     [class.w-14]="!sidebarAberta"
-    style="background-color: #1C2B3A;"
   >
     <ul class="menu w-full grow px-0 gap-0.5">
 

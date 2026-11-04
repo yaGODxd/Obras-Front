@@ -155,7 +155,7 @@
             <span class="loading loading-spinner loading-sm text-primary"></span>
           </div>
         } @else if (motoristasOnline().length === 0) {
-          <div class="flex flex-col items-center py-3 gap-2 text-base-content/40">
+          <div class="flex flex-col items-center py-3 gap-2 text-base-content/60">
             <i class="ti ti-users-off text-2xl"></i>
             <p class="text-xs">Nenhum motorista online</p>
           </div>
@@ -180,7 +180,7 @@
                     {{ veiculo.descricao }}
                   </p>
                 } @else {
-                  <p class="text-xs text-base-content/30 text-center">Sem veículo</p>
+                  <p class="text-xs text-base-content/60 text-center">Sem veículo</p>
                 }
               </div>
             }
@@ -203,7 +203,7 @@
               <span class="text-xs text-base-content/50">{{ ult.litros | number:'1.1-1' }} L — {{ ult.tipoCombustivel }}</span>
               <span class="text-xs font-bold text-success">R$ {{ ult.valorTotal | number:'1.2-2' }}</span>
             </div>
-            <p class="text-xs text-base-content/40">{{ ult.registradoEm | date:'dd/MM HH:mm' }}</p>
+            <p class="text-xs text-base-content/60">{{ ult.registradoEm | date:'dd/MM HH:mm' }}</p>
           </div>
         </div>
       </div>
@@ -299,7 +299,7 @@
           </div>
         </div>
       } @else {
-        <p class="text-center text-base-content/40 py-4">Nenhum diário encontrado</p>
+        <p class="text-center text-base-content/60 py-4">Nenhum diário encontrado</p>
       }
       <div class="modal-action">
         <button class="btn" (click)="fecharModal()">Fechar</button>

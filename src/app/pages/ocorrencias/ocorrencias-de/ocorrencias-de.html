@@ -84,7 +84,7 @@
             Resumo por Tipo
           </h2>
           @if (ocorrencias().length === 0) {
-            <div class="flex items-center justify-center h-32 text-base-content/40">
+            <div class="flex items-center justify-center h-32 text-base-content/60">
               <p>Sem dados</p>
             </div>
           } @else {
@@ -124,7 +124,7 @@
     <div class="card bg-base-100 shadow">
       <div class="card-body">
         @if (ocorrenciasFiltradas().length === 0) {
-          <div class="flex flex-col items-center py-16 gap-3 text-base-content/40">
+          <div class="flex flex-col items-center py-16 gap-3 text-base-content/60">
             <i class="ti ti-alert-triangle text-6xl"></i>
             <p class="font-medium">Nenhuma ocorrência encontrada</p>
           </div>
@@ -146,7 +146,7 @@
                   <tr class="cursor-pointer hover" appClicavel (click)="abrirModal(o)">
                     <td class="text-sm">
                       {{ o.registradoEm | date:'dd/MM/yyyy' }}
-                      <p class="text-xs text-base-content/40">{{ o.registradoEm | date:'HH:mm' }}</p>
+                      <p class="text-xs text-base-content/60">{{ o.registradoEm | date:'HH:mm' }}</p>
                       <app-selo-horario-suspeito [registro]="o" />
                     </td>
                     @if (por === 'motorista') {

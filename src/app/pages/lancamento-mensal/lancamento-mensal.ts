@@ -9,12 +9,13 @@ import { OcorrenciaService } from '../../services/ocorrencia';
 import { RastreamentoService } from '../../services/rastreamento';
 import { VeiculoService } from '../../services/veiculo';
 import { ChecklistRespostaResponse } from '../../interfaces/checklist';
-import { DiarioResponse, DiarioResumoMensal } from '../../interfaces/diario';
+import { CorrigirMedidoresRequest, DiarioResponse, DiarioResumoMensal } from '../../interfaces/diario';
 import { PontoRastreamento } from '../../interfaces/rastreamento';
 import { VeiculoResponse } from '../../interfaces/veiculo';
 import * as L from 'leaflet';
 import { badgeStatusDiario, rotuloCurtoStatusDiario, rotuloStatusDiario } from '../../shared/utils/diarios';
 import { mensagemDeErro } from '../../shared/utils/erros';
+import { limparAnoDigitado, validarAnoFiltro } from '../../shared/utils/ano-filtro';
 import { ErroCarregarComponent } from '../../shared/components/erro-carregar/erro-carregar';
 import { rotuloVeiculo } from '../../shared/utils/placa';
 import { CENTRO_CRUZ_MACHADO, SituacaoTrajeto, TrajetoNoMapa, criarMapa, enquadrarPontos } from '../../shared/utils/mapa';
@@ -24,11 +25,13 @@ import { ClicavelDirective } from '../../shared/directives/clicavel';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge';
 import { EstadoDetalheDiario, EstadoVerificacao, ModalDiarioComponent } from '../../shared/components/modal-diario/modal-diario';
 import { FotosCache } from '../../shared/services/fotos-cache';
+import { AvisosService } from '../../shared/services/avisos';
+import { ModalCorrigirMedidorComponent } from '../../shared/components/modal-corrigir-medidor/modal-corrigir-medidor';
 
 @Component({
   selector: 'app-lancamento-mensal',
   standalone: true,
-  imports: [CommonModule, FormsModule, ErroCarregarComponent, ModalDirective, ClicavelDirective, StatusBadgeComponent, ModalDiarioComponent, LegendaTrajetoComponent],
+  imports: [CommonModule, FormsModule, ErroCarregarComponent, ModalDirective, ClicavelDirective, StatusBadgeComponent, ModalDiarioComponent, LegendaTrajetoComponent, ModalCorrigirMedidorComponent],
   templateUrl: './lancamento-mensal.html',
   styleUrl: './lancamento-mensal.css',
   // Fotos já baixadas ficam só enquanto esta tela estiver aberta (ao sair, as URLs são liberadas).
@@ -48,6 +51,9 @@ export class LancamentoMensal implements OnInit, OnDestroy {
   filtroVeiculoId = signal('');
   filtroMes       = signal(new Date().getMonth() + 1);
   filtroAno       = signal(new Date().getFullYear());
+  // O que a pessoa digita no campo Ano; vira filtroAno (0 = todos) só ao buscar, se for válido.
+  textoAno        = signal(String(new Date().getFullYear()));
+  erroAno         = signal('');
   buscaVeiculo    = signal('');
   mostrarSugestoes = signal(false);
 
@@ -60,6 +66,10 @@ export class LancamentoMensal implements OnInit, OnDestroy {
   verificacoes         = signal<Record<string, EstadoVerificacao>>({});
   diarioDetalhe        = signal<DiarioResponse | null>(null);
   detalhes             = signal<Partial<Record<string, EstadoDetalheDiario>>>({});
+  // Correção de medidor: abre no lugar do detalhe (nunca os dois juntos).
+  diarioCorrecao       = signal<DiarioResponse | null>(null);
+  salvandoCorrecao     = signal(false);
+  erroCorrecao         = signal('');
 
   private mapaLeaflet?: L.Map;
   // Pontos reais por cima do traçado pelas ruas (OSRM, automático; plano B = linha reta).
@@ -85,11 +95,6 @@ export class LancamentoMensal implements OnInit, OnDestroy {
     { valor: 11, label: 'Novembro' },{ valor: 12, label: 'Dezembro' }
   ];
 
-  anos = computed(() => {
-    const anoAtual = new Date().getFullYear();
-    return Array.from({ length: 5 }, (_, i) => anoAtual - i);
-  });
-
   totalPercorrido = computed(() => this.resumos().reduce((acc, r) => acc + r.totalPercorrido, 0));
   totalDiarios    = computed(() => this.resumos().reduce((acc, r) => acc + r.totalDiarios, 0));
 
@@ -103,7 +108,8 @@ export class LancamentoMensal implements OnInit, OnDestroy {
     private diarioService: DiarioService,
     private ocorrenciaService: OcorrenciaService,
     private rastreamentoService: RastreamentoService,
-    private veiculoService: VeiculoService
+    private veiculoService: VeiculoService,
+    private avisos: AvisosService
   ) {}
 
   ngOnInit(): void {
@@ -131,7 +137,20 @@ export class LancamentoMensal implements OnInit, OnDestroy {
     this.mostrarSugestoes.set(false);
   }
 
+  // Só dígitos ficam no campo (o valor é trocado no próprio input, senão a letra continuaria aparecendo).
+  digitarAno(event: Event): void {
+    const campo = event.target as HTMLInputElement;
+    const limpo = limparAnoDigitado(campo.value);
+    campo.value = limpo;
+    this.textoAno.set(limpo);
+    this.erroAno.set('');
+  }
+
   buscar(): void {
+    const ano = validarAnoFiltro(this.textoAno());
+    if (!ano.valido) { this.erroAno.set(ano.mensagem); return; }
+    this.erroAno.set('');
+    this.filtroAno.set(ano.ano);
     this.carregando.set(true);
     this.erroResumos.set('');
     this.resumoSelecionado.set(null);
@@ -214,6 +233,73 @@ export class LancamentoMensal implements OnInit, OnDestroy {
 
   private definirDetalhe(id: string, estado: EstadoDetalheDiario): void {
     this.detalhes.update(atual => ({ ...atual, [id]: estado }));
+  }
+
+  // ─── correção de medidor (gestor; diário fechado ou assinado) ────────────
+
+  corrigirDoDetalhe(d: DiarioResponse): void {
+    this.fecharDetalhe();
+    this.erroCorrecao.set('');
+    this.diarioCorrecao.set(d);
+  }
+
+  cancelarCorrecao(): void {
+    const d = this.diarioCorrecao();
+    this.diarioCorrecao.set(null);
+    if (d) this.abrirDetalhe(d);
+  }
+
+  salvarCorrecao(d: DiarioResponse, corpo: CorrigirMedidoresRequest): void {
+    if (this.salvandoCorrecao()) return;
+    this.salvandoCorrecao.set(true);
+    this.erroCorrecao.set('');
+    this.diarioService.corrigirMedidores(d.id, corpo).subscribe({
+      next: ({ diariosAjustados, avisos, ...resposta }) => {
+        // Por cima do que já estava na tela: um campo que a resposta não traga não some.
+        const corrigido: DiarioResponse = { ...d, ...resposta };
+        this.salvandoCorrecao.set(false);
+        this.avisos.sucesso('Medidor corrigido.');
+        const vizinhos = diariosAjustados?.length ?? 0;
+        if (vizinhos > 0) this.avisos.sucesso(vizinhos === 1 ? '1 diário vizinho também foi ajustado.' : `${vizinhos} diários vizinhos também foram ajustados.`);
+        (avisos ?? []).forEach(texto => this.avisos.sucesso(texto));
+
+        this.diarios.update(lista => lista.map(x => x.id === corrigido.id ? corrigido : x));
+        // Vizinho ajustado nesta lista: busca a lista de novo (sem spinner) para vir com os valores e a marca da API.
+        if (diariosAjustados?.some(a => this.diarios().some(x => x.id === a.id))) this.recarregarDiarios();
+        // Os totais do mês mudam.
+        this.atualizarResumos();
+
+        this.diarioCorrecao.set(null);
+        this.abrirDetalhe(corrigido);
+      },
+      error: e => {
+        this.salvandoCorrecao.set(false);
+        this.erroCorrecao.set(mensagemDeErro(e));
+      }
+    });
+  }
+
+  // Lista de diários do resumo aberto, sem trocar a tela por um spinner.
+  private recarregarDiarios(): void {
+    const r = this.resumoSelecionado();
+    if (!r) return;
+    this.diarioService.listarDiarios(r.veiculoId, r.mes, r.ano).subscribe({ next: lista => this.diarios.set(lista) });
+  }
+
+  // Resumo mensal com os mesmos filtros, sem sair dos diários que estão na tela.
+  private atualizarResumos(): void {
+    this.diarioService.listarResumoMensal(
+      this.filtroVeiculoId() || undefined,
+      this.filtroMes() || undefined,
+      this.filtroAno() || undefined
+    ).subscribe({
+      next: lista => {
+        this.resumos.set(lista);
+        const atual = this.resumoSelecionado();
+        const novo = atual && lista.find(r => r.veiculoId === atual.veiculoId && r.mes === atual.mes && r.ano === atual.ano);
+        if (novo) this.resumoSelecionado.set(novo);
+      }
+    });
   }
 
   // ─── mapa ────────────────────────────────────────────────────────────────

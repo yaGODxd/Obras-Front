@@ -11,7 +11,7 @@
   <!-- Cards resumo -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
 
-    <div class="card bg-primary text-primary-content shadow">
+    <div class="card card-resumo shadow">
       <div class="card-body p-5">
         <div class="flex items-center justify-between">
           <div>
@@ -23,7 +23,7 @@
       </div>
     </div>
 
-    <div class="card bg-success text-success-content shadow">
+    <div class="card card-resumo shadow">
       <div class="card-body p-5">
         <div class="flex items-center justify-between">
           <div>
@@ -35,7 +35,7 @@
       </div>
     </div>
 
-    <div class="card bg-error text-error-content shadow">
+    <div class="card card-resumo shadow">
       <div class="card-body p-5">
         <div class="flex items-center justify-between">
           <div>
@@ -70,7 +70,7 @@
           [ngModel]="filtroAcao()"
           (ngModelChange)="filtroAcao.set($event)">
           <option value="">Todas as ações</option>
-          @for (acao of acoes; track acao) {
+          @for (acao of acoes(); track acao) {
             <option [value]="acao">{{ getLabelAcao(acao) }}</option>
           }
         </select>
@@ -124,7 +124,7 @@
         <app-erro-carregar [mensagem]="erroCarregar()" (tentarDeNovo)="carregarLogs()" />
 
       } @else if (logsFiltrados().length === 0) {
-        <div class="flex flex-col items-center py-16 gap-3 text-base-content/40">
+        <div class="flex flex-col items-center py-16 gap-3 text-base-content/60">
           <i class="ti ti-history text-6xl"></i>
           <p class="font-medium">Nenhum log encontrado</p>
         </div>
@@ -134,10 +134,15 @@
           <table class="table table-zebra">
             <thead>
               <tr>
-                <th>Data/Hora</th>
-                <th>Usuário</th>
-                <th>Ação</th>
-                <th>Descrição</th>
+                @for (c of colunas; track c.chave) {
+                  <th [attr.aria-sort]="ariaSort(c.chave)">
+                    <button type="button" class="inline-flex items-center gap-1 cursor-pointer hover:text-base-content"
+                      [attr.aria-label]="'Ordenar por ' + c.titulo" (click)="ordenarPor(c.chave)">
+                      {{ c.titulo }}
+                      <i class="ti {{ icone(c.chave) }}" aria-hidden="true"></i>
+                    </button>
+                  </th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -145,14 +150,14 @@
                 <tr>
                   <td class="text-sm">
                     {{ l.criadoEm | date:'dd/MM/yyyy' }}
-                    <p class="text-xs text-base-content/40">{{ l.criadoEm | date:'HH:mm:ss' }}</p>
+                    <p class="text-xs text-base-content/60">{{ l.criadoEm | date:'HH:mm:ss' }}</p>
                   </td>
                   <td>
   <div class="flex items-center gap-2">
     <app-avatar [foto]="l.usuarioFoto" [nome]="l.usuarioNome ?? l.usuarioLogin" [tamanho]="8" />
     <div>
       <p class="font-medium text-sm">{{ l.usuarioNome ?? l.usuarioLogin }}</p>
-      <p class="text-xs text-base-content/40">&#64;{{ l.usuarioLogin }}</p>
+      <p class="text-xs text-base-content/60">&#64;{{ l.usuarioLogin }}</p>
     </div>
   </div>
 </td>

@@ -1,4 +1,4 @@
-import { avisoPendentes, badgeStatusDiario, diariosParaRelatorio, rotuloCurtoStatusDiario, rotuloStatusDiario } from './diarios';
+import { avisoPendentes, badgeStatusDiario, diariosParaRelatorio, rotuloCorrigido, rotuloCurtoStatusDiario, rotuloStatusDiario } from './diarios';
 
 describe('status do diário', () => {
   it('rótulos dos 3 status', () => {
@@ -45,6 +45,12 @@ describe('diariosParaRelatorio', () => {
     const r = diariosParaRelatorio(lista, true);
     expect(r.diarios.map(d => d.id)).toEqual(['3']);
     expect(r.pendentes).toBe(2);
+  });
+
+  it('coluna "Corrigido": Sim só com corrigido true (sem o campo = Não)', () => {
+    expect(rotuloCorrigido({ corrigido: true })).toBe('Sim');
+    expect(rotuloCorrigido({ corrigido: false })).toBe('Não');
+    expect(rotuloCorrigido({})).toBe('Não');
   });
 
   it('aviso de pendentes', () => {

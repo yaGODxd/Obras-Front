@@ -36,6 +36,14 @@ function normalizar(valor: unknown, campo: string | null, camposHoraLocal: reado
   return valor;
 }
 
+// Instante (ms desde 1970) de uma data e hora da API, pela mesma regra (sem fuso = UTC; com Z ou
+// deslocamento = como veio). Para ordenar por data sem comparar texto. Vazia ou inválida = null.
+export function instanteDaApi(valor: string | null | undefined): number | null {
+  if (!valor) return null;
+  const ms = Date.parse(DATA_HORA_SEM_FUSO.test(valor) ? valor + 'Z' : valor);
+  return Number.isNaN(ms) ? null : ms;
+}
+
 // ----------------------------------------------------------------------------
 // Filtros por dia (valor de <input type="date">, "AAAA-MM-DD"), sempre no horário LOCAL.
 // Não use new Date('AAAA-MM-DD'): o navegador lê isso como meia-noite UTC (21h do dia anterior no Brasil).

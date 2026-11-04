@@ -1,2 +1,12 @@
 @import "tailwindcss";
 @plugin "daisyui";
+
+/* Cores por tema em src/index.html. O fundo da tela (--root-bg) o próprio DaisyUI aplica no <html>. */
+
+/* Menu lateral: escuro nos dois temas (os textos continuam brancos). */
+.menu-fundo { background-color: var(--sidebar-bg); border-right: 1px solid var(--sidebar-line); }
+/* Barra superior do celular: só o fundo, sem a borda direita. */
+header.menu-fundo { border-right: none; }
+
+/* Cards de resumo (totais no topo das telas): cinza nos dois temas. */
+.card-resumo { background-color: var(--resumo-bg); color: var(--resumo-content); }

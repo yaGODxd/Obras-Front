@@ -1,0 +1,81 @@
+@let d = diario();
+<div class="modal modal-open" appModal (fechar)="sair()">
+  <div class="modal-box max-w-lg">
+    <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Fechar" [disabled]="salvando()" (click)="sair()">
+      <i class="ti ti-x"></i>
+    </button>
+    <h3 class="font-bold text-lg mb-1">Corrigir medidor</h3>
+    <p class="text-sm text-base-content/60 mb-4">
+      {{ d.motoristaNome }} — {{ d.veiculoDescricao }}
+      @if (d.abertoEm) { — {{ d.abertoEm | date:'dd/MM/yyyy' }} }
+    </p>
+
+    <form (ngSubmit)="enviar()">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="form-control">
+          <label class="label py-1" for="corrigir-inicial"><span class="label-text">Medidor inicial</span></label>
+          <label class="input input-bordered flex items-center gap-2 w-full">
+            <input id="corrigir-inicial" type="number" min="0" step="0.1" class="grow min-w-0" name="inicial"
+              aria-describedby="corrigir-inicial-atual"
+              [ngModel]="inicial()" (ngModelChange)="inicial.set($event)" />
+            <span class="text-base-content/60">{{ unidade() }}</span>
+          </label>
+          <span id="corrigir-inicial-atual" class="text-xs text-base-content/60 mt-1">Atual: {{ atual(d.medidorInicial) }}</span>
+        </div>
+        <div class="form-control">
+          <label class="label py-1" for="corrigir-final"><span class="label-text">Medidor final</span></label>
+          <label class="input input-bordered flex items-center gap-2 w-full">
+            <input id="corrigir-final" type="number" min="0" step="0.1" class="grow min-w-0" name="final"
+              aria-describedby="corrigir-final-atual"
+              [ngModel]="final()" (ngModelChange)="final.set($event)" />
+            <span class="text-base-content/60">{{ unidade() }}</span>
+          </label>
+          <span id="corrigir-final-atual" class="text-xs text-base-content/60 mt-1">Atual: {{ atual(d.medidorFinal) }}</span>
+        </div>
+      </div>
+
+      <div class="form-control mt-3">
+        <label class="label py-1" for="corrigir-motivo"><span class="label-text">Motivo da correção *</span></label>
+        <textarea id="corrigir-motivo" class="textarea textarea-bordered w-full" rows="3" name="motivo"
+          [attr.maxlength]="motivoMax" placeholder="Ex.: o motorista digitou 12.540 em vez de 12.450"
+          aria-describedby="corrigir-motivo-contador"
+          [ngModel]="motivo()" (ngModelChange)="motivo.set($event)"></textarea>
+        <span id="corrigir-motivo-contador" class="text-xs text-base-content/60 mt-1 text-right">
+          {{ tamanhoMotivo() }}/{{ motivoMax }} caracteres (mínimo 5)
+        </span>
+      </div>
+
+      <label class="flex items-start gap-2 mt-3 cursor-pointer">
+        <input type="checkbox" class="checkbox checkbox-sm mt-0.5" name="propagar" aria-describedby="corrigir-propagar-ajuda"
+          [ngModel]="propagar()" (ngModelChange)="propagar.set($event)" />
+        <span class="text-sm">
+          Ajustar também o diário vizinho quando o medidor dele era o mesmo valor
+          <span id="corrigir-propagar-ajuda" class="block text-xs text-base-content/60">
+            O medidor inicial do próximo diário costuma repetir o final do anterior.
+          </span>
+        </span>
+      </label>
+
+      @if (tentou() && erros().length > 0) {
+        <ul class="mt-3 text-sm text-error list-disc ml-5" role="alert">
+          @for (e of erros(); track e) { <li>{{ e }}</li> }
+        </ul>
+      }
+      @if (erro()) {
+        <p class="mt-3 text-sm text-error flex items-center gap-1" role="alert">
+          <i class="ti ti-alert-circle" aria-hidden="true"></i> {{ erro() }}
+        </p>
+      }
+
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="salvando()" (click)="sair()">Cancelar</button>
+        <button type="submit" class="btn btn-primary gap-2" [disabled]="salvando()">
+          @if (salvando()) { <span class="loading loading-spinner loading-xs" aria-hidden="true"></span> }
+          @else { <i class="ti ti-device-floppy" aria-hidden="true"></i> }
+          Salvar correção
+        </button>
+      </div>
+    </form>
+  </div>
+  <div class="modal-backdrop" (click)="sair()"></div>
+</div>

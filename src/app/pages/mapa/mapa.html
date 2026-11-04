@@ -31,7 +31,7 @@
         <div class="absolute inset-0 flex flex-col items-center justify-center bg-base-100/80 z-10 gap-3">
           <i class="ti ti-map-off text-6xl text-base-content/30"></i>
           <p class="text-base-content/50 font-medium">Nenhum motorista com posição registrada</p>
-          <p class="text-base-content/30 text-sm">As posições aparecem quando o motorista abre um diário</p>
+          <p class="text-base-content/60 text-sm">As posições aparecem quando o motorista abre um diário</p>
         </div>
       }
     </div>
@@ -42,7 +42,7 @@
         <h2 class="font-bold mb-3">Motoristas em Campo</h2>
 
         @if (posicoes().length === 0) {
-          <div class="flex flex-col items-center py-8 text-base-content/40 gap-2">
+          <div class="flex flex-col items-center py-8 text-base-content/60 gap-2">
             <i class="ti ti-users-off text-4xl"></i>
             <p class="text-sm">Nenhum motorista</p>
           </div>
@@ -61,7 +61,7 @@
                   }
                   <div class="flex items-center gap-1 mt-1">
                     <span class="w-2 h-2 rounded-full bg-success"></span>
-                    <span class="text-xs text-base-content/40">
+                    <span class="text-xs text-base-content/60">
                       {{ getTempoAtras(posicao.registradoEm) }}
                     </span>
                   </div>

@@ -15,14 +15,20 @@
           <option value="0">Todos os meses</option>
           @for (m of meses; track m.valor) { <option [value]="m.valor">{{ m.label }}</option> }
         </select>
-        <select class="select select-bordered w-full" aria-label="Ano"
-          [ngModel]="filtroAno()" (ngModelChange)="filtroAno.set(+$event)">
-          <option value="0">Todos os anos</option>
-          @for (a of anos(); track a) { <option [value]="a">{{ a }}</option> }
-        </select>
+        <div>
+          <input type="text" inputmode="numeric" maxlength="4" class="input input-bordered w-full"
+            placeholder="Ano (ex.: 2026)" aria-label="Ano"
+            [class.input-error]="erroAno()"
+            [attr.aria-invalid]="erroAno() ? 'true' : null"
+            [attr.aria-describedby]="erroAno() ? 'erro-ano' : null"
+            [value]="textoAno()" (input)="digitarAno($event)" (keydown.enter)="buscar()" />
+          @if (erroAno()) {
+            <p id="erro-ano" class="text-xs text-error mt-1" role="alert">{{ erroAno() }}</p>
+          }
+        </div>
         <div class="relative">
           <label class="input input-bordered flex items-center gap-2 w-full">
-            <i class="ti ti-truck text-base-content/40"></i>
+            <i class="ti ti-search text-base-content/40"></i>
             <input type="text" class="grow" placeholder="Buscar veículo..." aria-label="Buscar veículo"
               [ngModel]="buscaVeiculo()"
               (ngModelChange)="buscaVeiculo.set($event); mostrarSugestoes.set(true); filtroVeiculoId.set('')"
@@ -60,7 +66,7 @@
 
   @if (!resumoSelecionado()) {
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-      <div class="card bg-primary text-primary-content shadow">
+      <div class="card card-resumo shadow">
         <div class="card-body p-5">
           <div class="flex items-center justify-between">
             <div><p class="text-sm opacity-80">Total de diários</p><p class="text-3xl font-bold mt-1">{{ totalDiarios() }}</p></div>
@@ -68,7 +74,7 @@
           </div>
         </div>
       </div>
-      <div class="card bg-info text-info-content shadow">
+      <div class="card card-resumo shadow">
         <div class="card-body p-5">
           <div class="flex items-center justify-between">
             <div><p class="text-sm opacity-80">Total percorrido</p><p class="text-3xl font-bold mt-1">{{ totalPercorrido() | number:'1.1-1' }}</p></div>
@@ -85,7 +91,7 @@
         } @else if (erroResumos()) {
           <app-erro-carregar [mensagem]="erroResumos()" (tentarDeNovo)="buscar()" />
         } @else if (resumos().length === 0) {
-          <div class="flex flex-col items-center py-16 gap-3 text-base-content/40">
+          <div class="flex flex-col items-center py-16 gap-3 text-base-content/60">
             <i class="ti ti-clipboard-list text-6xl"></i><p class="font-medium">Nenhum registro encontrado para o período</p>
           </div>
         } @else {
@@ -105,7 +111,7 @@
                     <td><span class="badge badge-primary">{{ r.totalDiarios }}</span></td>
                     <td class="font-medium">{{ r.primeiroMedidor | number:'1.1-1' }} {{ getMedidorUnidade(r) }}</td>
                     <td class="font-medium">{{ r.ultimoMedidor | number:'1.1-1' }} {{ getMedidorUnidade(r) }}</td>
-                    <td class="font-bold text-info">{{ r.totalPercorrido | number:'1.1-1' }} {{ getMedidorUnidade(r) }}</td>
+                    <td class="font-bold">{{ r.totalPercorrido | number:'1.1-1' }} {{ getMedidorUnidade(r) }}</td>
                     <td class="text-center"><span class="btn btn-ghost btn-xs" aria-hidden="true"><i class="ti ti-eye"></i></span></td>
                   </tr>
                 }
@@ -142,7 +148,7 @@
           <p class="font-bold text-2xl text-primary mt-1">{{ resumoSelecionado()!.ultimoMedidor | number:'1.1-1' }} {{ getMedidorUnidade(resumoSelecionado()!) }}</p>
         </div>
       </div>
-      <div class="card bg-info text-info-content shadow">
+      <div class="card card-resumo shadow">
         <div class="card-body p-4">
           <p class="text-xs opacity-80">Total percorrido</p>
           <p class="font-bold text-2xl mt-1">{{ resumoSelecionado()!.totalPercorrido | number:'1.1-1' }} {{ getMedidorUnidade(resumoSelecionado()!) }}</p>
@@ -157,7 +163,7 @@
         } @else if (erroDiarios()) {
           <app-erro-carregar [mensagem]="erroDiarios()" (tentarDeNovo)="verDiarios(resumoSelecionado()!)" />
         } @else if (diarios().length === 0) {
-          <div class="flex flex-col items-center py-16 gap-3 text-base-content/40">
+          <div class="flex flex-col items-center py-16 gap-3 text-base-content/60">
             <i class="ti ti-clipboard-list text-6xl"></i><p class="font-medium">Nenhum diário encontrado</p>
           </div>
         } @else {
@@ -177,13 +183,19 @@
                   <tr class="hover" appClicavel (click)="abrirDetalhe(d)" title="Ver detalhes do diário">
                     <td class="text-sm">
                       {{ d.abertoEm | date:'dd/MM/yyyy' }}
-                      <p class="text-xs text-base-content/40">{{ d.abertoEm | date:'HH:mm' }}</p>
+                      <p class="text-xs text-base-content/60">{{ d.abertoEm | date:'HH:mm' }}</p>
                     </td>
                     <td class="font-medium">{{ d.motoristaNome }}</td>
                     <td class="text-sm text-base-content/70">{{ d.destino ?? '-' }}</td>
                     <td class="font-medium">{{ d.medidorInicial | number:'1.1-1' }}</td>
                     <td class="font-medium">{{ d.medidorFinal != null ? (d.medidorFinal | number:'1.1-1') : '-' }}</td>
-                    <td class="font-bold text-info">{{ d.medidorPercorrido != null ? (d.medidorPercorrido | number:'1.1-1') : '-' }}</td>
+                    <td>
+                      <span class="font-bold text-info">{{ d.medidorPercorrido != null ? (d.medidorPercorrido | number:'1.1-1') : '-' }}</span>
+                      @if (d.corrigido) {
+                        <app-status-badge class="ml-1" texto="Corrigido" cor="badge-info badge-outline badge-xs" icone="ti-pencil"
+                          [titulo]="d.motivoCorrecao ? 'Medidor corrigido: ' + d.motivoCorrecao : 'Medidor corrigido'" />
+                      }
+                    </td>
                     <td class="text-center">
                       <app-status-badge [texto]="labelCurto(d.status)" [titulo]="labelStatus(d.status)" [cor]="badgeStatus(d.status)" />
                     </td>
@@ -212,7 +224,14 @@
     <app-modal-diario [diario]="d" [tipoMedidor]="tipoMedidor()"
       [estado]="detalhes()[d.id] ?? { tipo: 'carregando' }" [verificacao]="verificacoes()[d.id]"
       (fechar)="fecharDetalhe()" (tentarDeNovo)="carregarDetalhe(d.id)" (verificar)="verificar(d)"
-      (verRota)="verRotaDoDetalhe(d)" (checklist)="checklistDoDetalhe(d)" />
+      (verRota)="verRotaDoDetalhe(d)" (checklist)="checklistDoDetalhe(d)" (corrigirMedidor)="corrigirDoDetalhe(d)" />
+  }
+
+  <!-- Modal corrigir medidor (abre no lugar do detalhe; Cancelar ou salvar voltam a ele) -->
+  @if (diarioCorrecao(); as d) {
+    <app-modal-corrigir-medidor [diario]="d" [tipoMedidor]="tipoMedidor()"
+      [salvando]="salvandoCorrecao()" [erro]="erroCorrecao()"
+      (salvar)="salvarCorrecao(d, $event)" (cancelar)="cancelarCorrecao()" />
   }
 
   <!-- Modal mapa -->
@@ -258,7 +277,7 @@
         @if (carregandoChecklist()) {
           <div class="flex justify-center py-8"><span class="loading loading-spinner loading-lg text-primary"></span></div>
         } @else if (checklistDiario().length === 0) {
-          <div class="flex flex-col items-center py-8 gap-3 text-base-content/40">
+          <div class="flex flex-col items-center py-8 gap-3 text-base-content/60">
             <i class="ti ti-checklist text-5xl"></i>
             <p>Nenhum checklist registrado para este diário</p>
           </div>

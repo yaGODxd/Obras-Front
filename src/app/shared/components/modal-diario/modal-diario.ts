@@ -50,6 +50,10 @@ export class ModalDiarioComponent {
   verificar = output<void>(); // "Tentar de novo" quando a verificação falha
   verRota = output<void>();
   checklist = output<void>();
+  corrigirMedidor = output<void>(); // a tela fecha este modal e abre o de correção
+
+  // Só diário fechado ou assinado (aberto ainda está em uso pelo motorista).
+  podeCorrigir = computed(() => this.diario().status === 'fechado' || this.diario().status === 'assinado');
 
   abastecimentos = computed(() => { const e = this.estado(); return e.tipo === 'pronto' ? e.abastecimentos : []; });
   ocorrencias = computed(() => { const e = this.estado(); return e.tipo === 'pronto' ? e.ocorrencias : []; });
@@ -78,6 +82,12 @@ export class ModalDiarioComponent {
   rotuloPlaca = rotuloPlaca;
 
   medidor(valor: number | null): string { return formatarMedidor(valor, this.tipoMedidor()); }
+
+  // Original x corrigido de um medidor; null se a API não mandou o original ou se ele não mudou.
+  troca(original: number | null | undefined, corrigido: number | null): { original: string; corrigido: string } | null {
+    if (original == null || original === corrigido) return null;
+    return { original: this.medidor(original), corrigido: this.medidor(corrigido) };
+  }
   litros(valor: number): string { return `${formatarNumero(valor, 1)} L`; }
   local(o: OcorrenciaDoDiario): string { return `${formatarNumero(o.latitude, 5)}; ${formatarNumero(o.longitude, 5)}`; }
 

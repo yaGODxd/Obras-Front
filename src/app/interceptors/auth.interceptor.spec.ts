@@ -74,7 +74,7 @@ describe('authInterceptor', () => {
 
   it('401 encerra a sessão, mantém o tema e vai para o login uma vez só', () => {
     localStorage.setItem('token', 'tok123');
-    localStorage.setItem('tema', 'obras-green');
+    localStorage.setItem('tema', 'obras-dark');
     http.get(`${API}/veiculos`).subscribe({ error: () => {} });
     http.get(`${API}/manutencoes`).subscribe({ error: () => {} });
 
@@ -82,7 +82,7 @@ describe('authInterceptor', () => {
     api.expectOne(`${API}/manutencoes`).flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(localStorage.getItem('token')).toBeNull();
-    expect(localStorage.getItem('tema')).toBe('obras-green');
+    expect(localStorage.getItem('tema')).toBe('obras-dark');
     expect(navegar).toHaveBeenCalledTimes(1);
     expect(navegar).toHaveBeenCalledWith(['/login'], { queryParams: { motivo: 'sessao-expirada' } });
   });

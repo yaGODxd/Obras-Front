@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { DiarioResponse, DiarioResumoMensal, VerificacaoDiario } from '../interfaces/diario';
+import { CorrigirMedidoresRequest, CorrigirMedidoresResponse, DiarioResponse, DiarioResumoMensal, VerificacaoDiario } from '../interfaces/diario';
 import { montarParams } from '../shared/utils/params';
 
 @Injectable({
@@ -30,5 +30,10 @@ export class DiarioService {
 
   verificarDiario(id: string): Observable<VerificacaoDiario> {
     return this.http.get<VerificacaoDiario>(`${this.apiUrl}/diarios/${id}/verificar`);
+  }
+
+  // Só gestor. Os valores originais assinados não mudam (o /verificar continua "Íntegro").
+  corrigirMedidores(id: string, corpo: CorrigirMedidoresRequest): Observable<CorrigirMedidoresResponse> {
+    return this.http.put<CorrigirMedidoresResponse>(`${this.apiUrl}/diarios/${id}/medidores`, corpo);
   }
 }

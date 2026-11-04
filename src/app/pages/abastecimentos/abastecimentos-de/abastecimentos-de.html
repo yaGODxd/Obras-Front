@@ -122,7 +122,7 @@
     <div class="card bg-base-100 shadow">
       <div class="card-body">
         @if (abastecimentosFiltrados().length === 0) {
-          <div class="flex flex-col items-center py-16 gap-3 text-base-content/40">
+          <div class="flex flex-col items-center py-16 gap-3 text-base-content/60">
             <i class="ti ti-droplet-off text-6xl"></i>
             <p class="font-medium">Nenhum abastecimento encontrado</p>
           </div>
@@ -144,7 +144,7 @@
                   <tr class="cursor-pointer hover" appClicavel (click)="abrirModal(a)">
                     <td class="text-sm">
                       {{ a.registradoEm | date:'dd/MM/yyyy' }}
-                      <p class="text-xs text-base-content/40">{{ a.registradoEm | date:'HH:mm' }}</p>
+                      <p class="text-xs text-base-content/60">{{ a.registradoEm | date:'HH:mm' }}</p>
                       <app-selo-horario-suspeito [registro]="a" />
                     </td>
                     @if (por === 'motorista') {
@@ -163,7 +163,7 @@
                     <td class="font-medium">{{ a.litros | number:'1.1-1' }} L</td>
                     <td>
                       <p class="font-bold text-success">R$ {{ a.valorTotal | number:'1.2-2' }}</p>
-                      <p class="text-xs text-base-content/40">R$ {{ (a.valorTotal / a.litros) | number:'1.2-2' }}/L</p>
+                      <p class="text-xs text-base-content/60">R$ {{ (a.valorTotal / a.litros) | number:'1.2-2' }}/L</p>
                     </td>
                     <td class="text-sm text-base-content/60">{{ a.posto ?? '-' }}</td>
                   </tr>

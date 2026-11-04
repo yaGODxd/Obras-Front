@@ -143,6 +143,48 @@ describe('ModalDiarioComponent', () => {
     expect(verificou).toBe(1);
   });
 
+  it('"Corrigir medidor" só em diário fechado ou assinado, e avisa o pai', async () => {
+    let pediu = 0;
+    fixture.componentInstance.corrigirMedidor.subscribe(() => pediu++);
+    await fixture.whenStable();
+    botao('Corrigir medidor').click();
+    expect(pediu).toBe(1);
+
+    fixture.componentRef.setInput('diario', diario('assinado'));
+    await fixture.whenStable();
+    expect(botao('Corrigir medidor')).toBeDefined();
+
+    fixture.componentRef.setInput('diario', diario('aberto'));
+    await fixture.whenStable();
+    expect(botao('Corrigir medidor')).toBeUndefined();
+  });
+
+  it('sem correção (ou resposta antiga sem o campo): nenhum quadro de correção', async () => {
+    await fixture.whenStable();
+    expect(el().textContent).not.toContain('Medidor corrigido');
+  });
+
+  it('medidor corrigido: quadro com original e corrigido, quem, quando e motivo, perto da integridade', async () => {
+    fixture.componentRef.setInput('tipoMedidor', 'hodometro');
+    fixture.componentRef.setInput('diario', {
+      ...diario('assinado'), medidorFinal: 1260, medidorPercorrido: 60,
+      corrigido: true, medidorInicialOriginal: 1200, medidorFinalOriginal: 1250.5,
+      corrigidoPor: 'Maria Gestora', corrigidoEm: '2026-10-20T13:30:00Z', motivoCorrecao: 'Motorista digitou errado',
+    });
+    fixture.componentRef.setInput('verificacao', { tipo: 'resultado', integro: true, mensagem: 'ok', assinadoEm: null });
+    await fixture.whenStable();
+    const texto = el().textContent ?? '';
+    expect(texto).toContain('Íntegro');
+    expect(texto).toContain('Medidor corrigido');
+    expect(texto).toContain('original 1.250,5 km; corrigido 1.260 km');
+    expect(texto).not.toContain('original 1.200 km'); // o inicial não mudou
+    expect(texto).toContain('Maria Gestora');
+    const quando = new Date('2026-10-20T13:30:00Z');
+    expect(texto).toContain(`${String(quando.getDate()).padStart(2, '0')}/10/2026 ${String(quando.getHours()).padStart(2, '0')}:30`);
+    expect(texto).toContain('Motorista digitou errado');
+    expect(texto).toContain('Os valores originais assinados continuam registrados; a correção fica registrada à parte.');
+  });
+
   it('atalhos e fechar avisam o pai', async () => {
     await fixture.whenStable();
     const eventos: string[] = [];

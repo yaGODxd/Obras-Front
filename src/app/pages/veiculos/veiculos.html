@@ -56,7 +56,7 @@
         <app-erro-carregar [mensagem]="erroCarregar()" (tentarDeNovo)="carregar()" />
 
       } @else if (veiculosFiltrados().length === 0) {
-        <div class="flex flex-col items-center py-16 gap-3 text-base-content/40">
+        <div class="flex flex-col items-center py-16 gap-3 text-base-content/60">
           <i class="ti ti-truck text-6xl"></i>
           <p class="font-medium">Nenhum veículo encontrado</p>
           <button class="btn btn-ghost btn-sm" (click)="limparFiltros()">Limpar filtros</button>
@@ -80,12 +80,7 @@
             <tbody>
               @for (v of veiculosPaginados(); track v.id) {
                 <tr class="cursor-pointer hover" appClicavel (click)="verDetalhe(v.id!)">
-  <td>
-    <div class="flex items-center gap-3">
-      <div class="shrink-0" [innerHTML]="getSvgVeiculo(v.tipoNome)"></div>
-      <span class="font-medium">{{ v.descricao }}</span>
-    </div>
-  </td>
+  <td class="font-medium">{{ v.descricao }}</td>
   <td class="text-sm">
     @if (v.marca || v.modelo) {
       <p class="font-medium">{{ v.marca ?? '' }} {{ v.modelo ?? '' }}</p>
@@ -98,7 +93,7 @@
     @if (v.placa) {
       <span class="badge badge-outline">{{ v.placa }}</span>
     } @else {
-      <span class="text-base-content/30 text-sm">S/P</span>
+      <span class="text-base-content/60 text-sm">S/P</span>
     }
   </td>
   <td class="text-sm text-base-content/70">{{ v.tipoNome }}</td>

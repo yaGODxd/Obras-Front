@@ -9,6 +9,7 @@ import { authInterceptor } from '../../interceptors/auth.interceptor';
 import { datasInterceptor } from '../../interceptors/datas.interceptor';
 import { environment } from '../../../environments/environment';
 import { FotosCache } from '../../shared/services/fotos-cache';
+import { AvisosService } from '../../shared/services/avisos';
 
 const API = environment.apiUrl;
 
@@ -248,6 +249,96 @@ describe('LancamentoMensal', () => {
       component.carregarDetalhe('d1');
       responderDetalhe('d1');
       expect(component.detalhes()['d1']?.tipo).toBe('pronto');
+    });
+
+    describe('corrigir medidor', () => {
+      // A busca do resumo leva mes/ano nos parâmetros: compara só o endereço.
+      const URL_RESUMO = (r: { url: string }) => r.url === `${API}/diarios/resumo-mensal`;
+      const textosAvisos = () => TestBed.inject(AvisosService).avisos().map(a => a.texto);
+
+      async function abrirCorrecao(): Promise<DiarioResponse> {
+        api.match(URL_RESUMO); // a busca inicial da tela não importa aqui
+        (await mostrarDiarios()).click();
+        responderDetalhe('d1');
+        api.expectOne(`${API}/diarios/d1/verificar`).flush({ assinado: true, integro: true, assinadoEm: null, mensagem: 'ok' });
+        const d = component.diarioDetalhe()!;
+        component.corrigirDoDetalhe(d);
+        await fixture.whenStable();
+        return d;
+      }
+
+      it('fecha o detalhe e abre a correção (nunca os dois); Cancelar volta ao detalhe sem chamar a API', async () => {
+        await abrirCorrecao();
+        expect(component.diarioDetalhe()).toBeNull();
+        expect(component.diarioCorrecao()?.id).toBe('d1');
+        expect((fixture.nativeElement as HTMLElement).querySelectorAll('[role="dialog"]').length).toBe(1);
+
+        component.cancelarCorrecao();
+        expect(component.diarioCorrecao()).toBeNull();
+        expect(component.diarioDetalhe()?.id).toBe('d1');
+        expect(api.match(r => r.url.includes('/diarios')).length).toBe(0);
+      });
+
+      it('salvar: PUT com o corpo, avisos, lista e resumo atualizados e o detalhe reaberto com os dados novos', async () => {
+        const d = await abrirCorrecao();
+        component.salvarCorrecao(d, { medidorFinal: 160, motivo: 'Digitado errado', propagar: true });
+        expect(component.salvandoCorrecao()).toBe(true);
+
+        const req = api.expectOne(`${API}/diarios/d1/medidores`);
+        expect(req.request.method).toBe('PUT');
+        expect(req.request.body).toEqual({ medidorFinal: 160, motivo: 'Digitado errado', propagar: true });
+        req.flush({
+          ...diario('d1', 'assinado'), medidorFinal: 160, medidorPercorrido: 60,
+          corrigido: true, medidorFinalOriginal: 150, corrigidoPor: 'Maria', corrigidoEm: '2026-10-20T13:00:00', motivoCorrecao: 'Digitado errado',
+          diariosAjustados: [{ id: 'd9', campo: 'medidorInicial', de: 150, para: 160 }],
+          avisos: ['O diário seguinte é de outro mês.'],
+        });
+
+        expect(component.salvandoCorrecao()).toBe(false);
+        expect(textosAvisos()).toEqual(['Medidor corrigido.', '1 diário vizinho também foi ajustado.', 'O diário seguinte é de outro mês.']);
+        expect(component.diarios()[0]).toMatchObject({ id: 'd1', medidorFinal: 160, corrigido: true });
+        expect(component.diarioCorrecao()).toBeNull();
+        expect(component.diarioDetalhe()).toMatchObject({ id: 'd1', medidorFinal: 160, corrigido: true });
+        // d9 não está nesta lista: não busca a lista de novo. Os totais do mês, sim.
+        expect(api.match(r => r.url === `${API}/diarios`).length).toBe(0);
+        api.expectOne(URL_RESUMO).flush([{ ...resumo, ultimoMedidor: 260, totalPercorrido: 160 }]);
+        expect(component.resumoSelecionado()?.totalPercorrido).toBe(160);
+        expect(component.resumos()[0].totalPercorrido).toBe(160);
+
+        await fixture.whenStable();
+        const linha = (fixture.nativeElement as HTMLElement).querySelector('tbody tr')!;
+        expect(linha.querySelector('[title="Medidor corrigido: Digitado errado"]')?.textContent).toContain('Corrigido');
+      });
+
+      it('vizinho ajustado que está na lista: busca a lista de novo (sem spinner)', async () => {
+        const d = await abrirCorrecao();
+        component.diarios.update(lista => [...lista, diario('d2', 'fechado')]);
+        component.salvarCorrecao(d, { medidorFinal: 160, motivo: 'Digitado errado', propagar: true });
+        api.expectOne(`${API}/diarios/d1/medidores`).flush({
+          ...diario('d1', 'assinado'), medidorFinal: 160, corrigido: true,
+          diariosAjustados: [{ id: 'd2', campo: 'medidorInicial', de: 150, para: 160 }],
+        });
+        expect(component.carregandoDiarios()).toBe(false);
+        api.expectOne(r => r.url === `${API}/diarios` && r.params.get('veiculoId') === 'v1')
+          .flush([{ ...diario('d1', 'assinado'), medidorFinal: 160, corrigido: true }, { ...diario('d2', 'fechado'), medidorInicial: 160 }]);
+        expect(component.diarios()[1].medidorInicial).toBe(160);
+        api.match(URL_RESUMO);
+      });
+
+      it('erro da API: mensagem dentro do modal de correção, que continua aberto', async () => {
+        const d = await abrirCorrecao();
+        component.salvarCorrecao(d, { medidorInicial: 90, motivo: 'Digitado errado', propagar: false });
+        api.expectOne(`${API}/diarios/d1/medidores`)
+          .flush({ erro: 'Só o gestor pode corrigir o medidor.' }, { status: 403, statusText: 'Forbidden' });
+        await fixture.whenStable();
+
+        expect(component.salvandoCorrecao()).toBe(false);
+        expect(component.diarioCorrecao()?.id).toBe('d1');
+        expect(component.diarioDetalhe()).toBeNull();
+        expect((fixture.nativeElement as HTMLElement).querySelector('app-modal-corrigir-medidor')?.textContent)
+          .toContain('Só o gestor pode corrigir o medidor.');
+        expect(api.match(URL_RESUMO).length).toBe(0);
+      });
     });
 
     it('"Checklist" no modal fecha o detalhe e abre o modal do checklist', async () => {

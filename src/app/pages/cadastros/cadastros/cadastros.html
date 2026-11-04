@@ -45,7 +45,7 @@
         } @else if (erroUsuarios()) {
           <app-erro-carregar [mensagem]="erroUsuarios()" (tentarDeNovo)="carregarUsuarios()" />
         } @else if (usuariosFiltrados().length === 0) {
-          <div class="flex flex-col items-center py-16 gap-3 text-base-content/40">
+          <div class="flex flex-col items-center py-16 gap-3 text-base-content/60">
             <i class="ti ti-users text-6xl"></i><p class="font-medium">Nenhum usuário encontrado</p>
           </div>
         } @else {
@@ -112,7 +112,7 @@
         } @else if (erroVeiculos()) {
           <app-erro-carregar [mensagem]="erroVeiculos()" (tentarDeNovo)="carregarVeiculos()" />
         } @else if (veiculosFiltrados().length === 0) {
-          <div class="flex flex-col items-center py-16 gap-3 text-base-content/40">
+          <div class="flex flex-col items-center py-16 gap-3 text-base-content/60">
             <i class="ti ti-truck text-6xl"></i><p class="font-medium">Nenhum veículo encontrado</p>
           </div>
         } @else {
@@ -138,7 +138,7 @@
                     <td class="text-sm text-base-content/70">{{ v.ano ?? '-' }}</td>
                     <td>
                       @if (v.placa) { <span class="badge badge-outline">{{ v.placa }}</span> }
-                      @else { <span class="text-base-content/30">S/P</span> }
+                      @else { <span class="text-base-content/60">S/P</span> }
                     </td>
                     <td class="text-sm text-base-content/70">{{ v.tipoNome }}</td>
                     <td class="font-medium">{{ medidor(v) }}</td>
@@ -182,7 +182,7 @@
         } @else if (erroMecanicos()) {
           <app-erro-carregar [mensagem]="erroMecanicos()" (tentarDeNovo)="carregarMecanicos()" />
         } @else if (mecanicosFiltrados().length === 0) {
-          <div class="flex flex-col items-center py-16 gap-3 text-base-content/40">
+          <div class="flex flex-col items-center py-16 gap-3 text-base-content/60">
             <i class="ti ti-tool text-6xl"></i><p class="font-medium">Nenhum mecânico encontrado</p>
           </div>
         } @else {
@@ -238,7 +238,7 @@
         } @else if (erroPostos()) {
           <app-erro-carregar [mensagem]="erroPostos()" (tentarDeNovo)="carregarPostos()" />
         } @else if (postosFiltrados().length === 0) {
-          <div class="flex flex-col items-center py-16 gap-3 text-base-content/40">
+          <div class="flex flex-col items-center py-16 gap-3 text-base-content/60">
             <i class="ti ti-building-store text-6xl"></i><p class="font-medium">Nenhum posto encontrado</p>
           </div>
         } @else {
@@ -293,7 +293,7 @@
       } @else if (erroChecklist()) {
         <app-erro-carregar [mensagem]="erroChecklist()" (tentarDeNovo)="carregarChecklist()" />
       } @else if (!templateAtivo() || templateAtivo()!.itens.length === 0) {
-        <div class="flex flex-col items-center py-16 gap-3 text-base-content/40">
+        <div class="flex flex-col items-center py-16 gap-3 text-base-content/60">
           <i class="ti ti-checklist text-6xl"></i>
           <p class="font-medium">Nenhum item cadastrado</p>
         </div>

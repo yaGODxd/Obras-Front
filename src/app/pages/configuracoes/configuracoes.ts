@@ -13,6 +13,7 @@ import { ClicavelDirective } from '../../shared/directives/clicavel';
 import { rotuloPerfil } from '../../shared/utils/perfis';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge';
 import { AvatarComponent } from '../../shared/components/avatar/avatar';
+import { CHAVE_TEMA, TEMAS, TEMA_PADRAO, aplicarTema, lerTemaSalvo, temaValido } from '../../shared/utils/temas';
 
 @Component({
   selector: 'app-configuracoes',
@@ -23,18 +24,10 @@ import { AvatarComponent } from '../../shared/components/avatar/avatar';
 })
 export class ConfiguracoesComponent implements OnInit {
 
-  temaSelecionado = signal('obras-slate');
+  temaSelecionado = signal(TEMA_PADRAO);
   salvando = signal(false);
 
-  temas = [
-    { valor: 'obras-light', label: 'Padrão', icone: '🏛️' },
-    { valor: 'obras-dark', label: 'Escuro', icone: '🌙' },
-    { valor: 'obras-slate', label: 'Grafite', icone: '🪨' },
-    { valor: 'obras-ocean', label: 'Oceano', icone: '🌊' },
-    { valor: 'obras-green', label: 'Verde', icone: '🌿' },
-    { valor: 'light', label: 'Claro', icone: '☀️' },
-    { valor: 'dark', label: 'DaisyUI Dark', icone: '🌑' }
-  ];
+  readonly temas = TEMAS;
 
   sistemaNome = 'SIGMAP — Sistema de Gerenciamento de Frotas';
   sistemaVersao = '1.0.0';
@@ -60,9 +53,9 @@ export class ConfiguracoesComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    const temaSalvo = localStorage.getItem('tema') ?? 'obras-slate';
+    const temaSalvo = lerTemaSalvo();
     this.temaSelecionado.set(temaSalvo);
-    this.aplicarTema(temaSalvo);
+    aplicarTema(temaSalvo);
 
     this.carregarUsoFotos();
 
@@ -136,14 +129,11 @@ export class ConfiguracoesComponent implements OnInit {
   }
 
   selecionarTema(tema: string): void {
+    if (!temaValido(tema)) return;
     this.temaSelecionado.set(tema);
-    this.aplicarTema(tema);
-    localStorage.setItem('tema', tema);
+    aplicarTema(tema);
+    localStorage.setItem(CHAVE_TEMA, tema);
     this.avisos.sucesso('Tema aplicado!');
-  }
-
-  private aplicarTema(tema: string): void {
-    document.documentElement.setAttribute('data-theme', tema);
   }
 
   labelPerfil(perfil: string): string {

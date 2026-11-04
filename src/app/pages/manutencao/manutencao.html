@@ -14,7 +14,7 @@
 
   <!-- Cards resumo -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-    <div class="card bg-primary text-primary-content shadow">
+    <div class="card card-resumo shadow">
       <div class="card-body p-5">
         <div class="flex items-center justify-between">
           <div>
@@ -25,7 +25,7 @@
         </div>
       </div>
     </div>
-    <div class="card bg-warning text-warning-content shadow">
+    <div class="card card-resumo shadow">
       <div class="card-body p-5">
         <div class="flex items-center justify-between">
           <div>
@@ -36,7 +36,7 @@
         </div>
       </div>
     </div>
-    <div class="card bg-success text-success-content shadow">
+    <div class="card card-resumo shadow">
       <div class="card-body p-5">
         <div class="flex items-center justify-between">
           <div>
@@ -91,7 +91,7 @@
       } @else if (erroCarregar()) {
         <app-erro-carregar [mensagem]="erroCarregar()" (tentarDeNovo)="carregarManutencoes()" />
       } @else if (manutencoesFiltradas().length === 0) {
-        <div class="flex flex-col items-center py-16 gap-3 text-base-content/40">
+        <div class="flex flex-col items-center py-16 gap-3 text-base-content/60">
           <i class="ti ti-tool text-6xl"></i>
           <p class="font-medium">Nenhuma manutenção encontrada</p>
           <button class="btn btn-ghost btn-sm" (click)="limparFiltros()">Limpar filtros</button>
@@ -128,12 +128,12 @@
                   <td class="text-sm text-base-content/70">
                     {{ m.mecanicoResponsavel ?? '-' }}
                     @if (m.oficina) {
-                      <p class="text-xs text-base-content/40">{{ m.oficina }}</p>
+                      <p class="text-xs text-base-content/60">{{ m.oficina }}</p>
                     }
                   </td>
                   <td class="text-sm">
                     {{ m.abertaEm | date:'dd/MM/yyyy' }}
-                    <p class="text-xs text-base-content/40">{{ m.abertaEm | date:'HH:mm' }}</p>
+                    <p class="text-xs text-base-content/60">{{ m.abertaEm | date:'HH:mm' }}</p>
                   </td>
                   <td class="text-right font-bold text-primary">
                     R$ {{ m.custoTotal | number:'1.2-2' }}
@@ -396,7 +396,7 @@
           <span class="loading loading-spinner loading-md text-primary"></span>
         </div>
       } @else if (ocorrenciasFiltradas().length === 0) {
-        <div class="flex flex-col items-center py-8 gap-2 text-base-content/40">
+        <div class="flex flex-col items-center py-8 gap-2 text-base-content/60">
           <i class="ti ti-alert-triangle text-4xl"></i>
           <p class="text-sm">Nenhuma ocorrência encontrada</p>
         </div>

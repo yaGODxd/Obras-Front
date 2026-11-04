@@ -1,4 +1,4 @@
-import { normalizarDatasApi, inicioDoDiaLocal, fimDoDiaLocal, formatarDataSemHora } from './datas';
+import { normalizarDatasApi, inicioDoDiaLocal, fimDoDiaLocal, formatarDataSemHora, instanteDaApi } from './datas';
 
 // Simula o que a API envia para um instante local: o horário UTC, sem "Z" e sem milissegundos.
 function comoApiEnvia(instanteLocal: Date): string {
@@ -104,6 +104,26 @@ describe('inicioDoDiaLocal / fimDoDiaLocal', () => {
 
     expect(registro.getMonth()).toBe(9);
     expect(registro.getDate()).toBe(31);
+  });
+});
+
+describe('instanteDaApi', () => {
+  it('sem fuso = UTC; com Z ou deslocamento = como veio', () => {
+    const utc = Date.UTC(2026, 9, 18, 13, 8, 0);
+    expect(instanteDaApi('2026-10-18T13:08:00')).toBe(utc);
+    expect(instanteDaApi('2026-10-18T13:08:00Z')).toBe(utc);
+    expect(instanteDaApi('2026-10-18T10:08:00-03:00')).toBe(utc);
+  });
+
+  it('compara pelo instante, não pelo texto', () => {
+    // Pelo texto, "10:30-03:00" viria antes de "12:00Z"; pelo instante (13:30 UTC), vem depois.
+    expect(instanteDaApi('2026-10-18T10:30:00-03:00')! > instanteDaApi('2026-10-18T12:00:00Z')!).toBe(true);
+  });
+
+  it('vazia ou inválida = null', () => {
+    expect(instanteDaApi(null)).toBeNull();
+    expect(instanteDaApi('')).toBeNull();
+    expect(instanteDaApi('ontem')).toBeNull();
   });
 });
 

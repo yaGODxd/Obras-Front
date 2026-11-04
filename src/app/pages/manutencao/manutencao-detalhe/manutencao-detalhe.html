@@ -103,7 +103,7 @@
           </div>
         </div>
 
-        <div class="card bg-primary text-primary-content shadow">
+        <div class="card card-resumo shadow">
           <div class="card-body p-4">
             <p class="text-xs uppercase mb-1 opacity-70">Custo total</p>
             <p class="text-2xl font-bold">R$ {{ manutencao()!.custoTotal | number:'1.2-2' }}</p>
@@ -153,7 +153,7 @@
         </h2>
 
         @if (manutencao()!.pecas.length === 0) {
-          <div class="flex flex-col items-center py-12 gap-3 text-base-content/40">
+          <div class="flex flex-col items-center py-12 gap-3 text-base-content/60">
             <i class="ti ti-package text-5xl"></i>
             <p class="font-medium">Nenhuma peça registrada</p>
           </div>

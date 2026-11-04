@@ -27,13 +27,21 @@ describe('NavBar', () => {
   it('sair apaga a sessão, mantém o tema e vai para o login', () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     localStorage.setItem('token', 't');
-    localStorage.setItem('tema', 'obras-ocean');
+    localStorage.setItem('tema', 'obras-dark');
 
     component.logout();
 
     expect(localStorage.getItem('token')).toBeNull();
-    expect(localStorage.getItem('tema')).toBe('obras-ocean');
+    expect(localStorage.getItem('tema')).toBe('obras-dark');
     expect(navegar).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('fundo do menu e da barra do celular pelo tema (classe menu-fundo, sem cor fixa)', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    for (const parte of [el.querySelector('header')!, el.querySelector('nav#menu-lateral')!]) {
+      expect(parte.classList).toContain('menu-fundo');
+      expect(parte.getAttribute('style') ?? '').not.toContain('#1C2B3A');
+    }
   });
 
   it('começa aberto no computador', () => {
