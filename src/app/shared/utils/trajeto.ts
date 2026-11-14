@@ -29,8 +29,9 @@ export interface ResultadoTrajeto {
 
 export const CONFIG_TRAJETO = {
   url: 'https://router.project-osrm.org/match/v1/driving/',
-  tamanhoBloco: 100,          // limite do OSRM público por pedido
-  distanciaMinimaM: 15,       // pontos mais próximos que isso não vão ao OSRM (os reais continuam no mapa)
+  tamanhoBloco: 8,            // pontos por pedido (o OSRM público aceitava até 10 em 14/11/2026; acima disso, "TooBig")
+  maxDivisoes: 2,             // "TooBig": refaz o bloco dividido ao meio, no máximo 2 vezes
+  distanciaMinimaM: 15,      // pontos mais próximos que isso não vão ao OSRM (os reais continuam no mapa)
   raioM: 30,                  // tolerância do GPS (radiuses), por ponto
   intervaloMs: 1000,          // espera entre chamadas
   timeoutMs: 10000,           // tempo máximo de cada chamada
@@ -69,8 +70,17 @@ interface Entrada {
 
 const cache = new Map<string, Entrada>();
 
+// Tamanho que funcionou depois de um "TooBig" (o servidor baixou o limite). Vale para os próximos
+// blocos e diários enquanto a página estiver aberta.
+let tamanhoAprendido: number | null = null;
+
+export function tamanhoBlocoAtual(): number {
+  return tamanhoAprendido === null ? CONFIG_TRAJETO.tamanhoBloco : Math.min(CONFIG_TRAJETO.tamanhoBloco, tamanhoAprendido);
+}
+
 export function limparCacheTrajetos(): void {
   cache.clear();
+  tamanhoAprendido = null;
 }
 
 // "diarioId" identifica o trajeto. Mesmos pontos: devolve o guardado. Pontos novos (diário ao vivo):
@@ -110,51 +120,107 @@ async function juntar(resultados: Promise<ResultadoBloco[]>): Promise<ResultadoT
 async function calcular(blocos: PontoGps[][], anterior: Entrada | undefined, deps: DependenciasTrajeto): Promise<ResultadoBloco[]> {
   const antigos = anterior ? await anterior.resultados : [];
   const resultados: ResultadoBloco[] = [];
-  let chamou = false;
+  const ritmo: Ritmo = { chamou: false };
   for (let i = 0; i < blocos.length; i++) {
     const antigo = antigos[i];
     if (anterior && antigo && !antigo.falhou && blocoCompletoIgual(anterior.blocos[i], blocos[i])) {
       resultados.push(antigo);
       continue;
     }
-    if (chamou) await deps.esperar(CONFIG_TRAJETO.intervaloMs);
-    chamou = true;
-    resultados.push(await casarBloco(blocos[i], deps));
+    resultados.push(await casarBloco(blocos[i], deps, ritmo));
   }
   return resultados;
 }
 
-// Bloco já cheio (100 pontos) com os mesmos pontos: o resultado não muda.
+// Uma chamada por vez, com intervalo entre todas elas (inclusive as repetições depois de "TooBig").
+interface Ritmo {
+  chamou: boolean;
+}
+
+// Bloco já cheio (tamanhoBloco pontos) com os mesmos pontos: o resultado não muda.
 function blocoCompletoIgual(a: PontoGps[] | undefined, b: PontoGps[]): boolean {
   if (!a || a.length !== CONFIG_TRAJETO.tamanhoBloco || a.length !== b.length) return false;
   const igual = (p: PontoGps, q: PontoGps) => p.latitude === q.latitude && p.longitude === q.longitude;
   return igual(a[0], b[0]) && igual(a[a.length - 1], b[b.length - 1]);
 }
 
-// Plano B do bloco: linha reta entre os pontos reais. Usado se o OSRM falhar (code diferente de "Ok",
-// 429, timeout, sem rede) ou se o traçado ajustado ficar grande demais em relação aos pontos reais.
-async function casarBloco(bloco: PontoGps[], deps: DependenciasTrajeto): Promise<ResultadoBloco> {
-  const linhaReta = (falhou: boolean): ResultadoBloco => ({
+// Bloco maior que o tamanho aprendido: já vai em partes. Resposta "TooBig": refaz dividido ao meio
+// (no máximo CONFIG_TRAJETO.maxDivisoes vezes) e guarda o tamanho que funcionou.
+// "tamanhoAlvo" = tamanho da divisão em teste (só existe depois de um "TooBig").
+async function casarBloco(
+  bloco: PontoGps[], deps: DependenciasTrajeto, ritmo: Ritmo, divisoes = 0, tamanhoAlvo?: number
+): Promise<ResultadoBloco> {
+  const limite = tamanhoBlocoAtual();
+  if (bloco.length > limite) return casarEmPartes(bloco, limite, deps, ritmo, divisoes);
+
+  const { resultado, code } = await pedirAoOsrm(bloco, deps, ritmo);
+  if (code !== 'TooBig') {
+    if (tamanhoAlvo !== undefined && code !== null) {
+      tamanhoAprendido = tamanhoAprendido === null ? tamanhoAlvo : Math.min(tamanhoAprendido, tamanhoAlvo);
+    }
+    return resultado;
+  }
+  const metade = Math.ceil((bloco.length + 1) / 2);  // 2 partes com 1 ponto de sobreposição
+  if (divisoes >= CONFIG_TRAJETO.maxDivisoes || metade >= bloco.length) return resultado;
+  return casarEmPartes(bloco, metade, deps, ritmo, divisoes + 1, metade);
+}
+
+async function casarEmPartes(
+  bloco: PontoGps[], tamanho: number, deps: DependenciasTrajeto, ritmo: Ritmo, divisoes: number, tamanhoAlvo?: number
+): Promise<ResultadoBloco> {
+  const partes: ResultadoBloco[] = [];
+  for (const parte of dividirEmBlocos(bloco, tamanho)) {
+    partes.push(await casarBloco(parte, deps, ritmo, divisoes, tamanhoAlvo));
+  }
+  return {
+    pedacos: partes.flatMap(p => p.pedacos),
+    aproximado: partes.some(p => p.aproximado),
+    falhou: partes.some(p => p.falhou)
+  };
+}
+
+// Plano B do bloco: linha reta entre os pontos reais.
+function linhaReta(bloco: PontoGps[], falhou: boolean): ResultadoBloco {
+  return {
     pedacos: [{ coordenadas: bloco.map(p => [p.latitude, p.longitude]), ajustado: false }],
     aproximado: true,
     falhou
-  });
+  };
+}
+
+// Uma chamada ao OSRM. Plano B se falhar (code diferente de "Ok", 429, timeout, sem rede) ou se o
+// traçado ajustado ficar grande demais em relação aos pontos reais. "code" = o que o servidor
+// respondeu (lido também em erro HTTP, pois o "TooBig" vem com 400), ou null se não houve resposta legível.
+async function pedirAoOsrm(
+  bloco: PontoGps[], deps: DependenciasTrajeto, ritmo: Ritmo
+): Promise<{ resultado: ResultadoBloco; code: string | null }> {
+  if (ritmo.chamou) await deps.esperar(CONFIG_TRAJETO.intervaloMs);
+  ritmo.chamou = true;
   const controle = new AbortController();
   const timer = setTimeout(() => controle.abort(), CONFIG_TRAJETO.timeoutMs);
   try {
     const resposta = await deps.buscar(montarUrl(bloco), { signal: controle.signal });
-    if (!resposta.ok) return linhaReta(true);
-    const segmentos = lerMatchings(await resposta.json());
-    if (segmentos.length === 0) return linhaReta(true);
+    const dados: unknown = await resposta.json().catch(() => null);
+    const code = lerCode(dados);
+    if (!resposta.ok) return { resultado: linhaReta(bloco, true), code };
+    const segmentos = lerMatchings(dados);
+    if (segmentos.length === 0) return { resultado: linhaReta(bloco, true), code };
     const ajustado = segmentos.reduce((soma, s) => soma + comprimentoMetros(s.map(([latitude, longitude]) => ({ latitude, longitude }))), 0);
     const real = comprimentoMetros(bloco);
-    if (ajustado > real * CONFIG_TRAJETO.razaoMaxima && ajustado - real > CONFIG_TRAJETO.folgaRazaoM) return linhaReta(false);
-    return { pedacos: segmentos.map(coordenadas => ({ coordenadas, ajustado: true })), aproximado: false, falhou: false };
+    if (ajustado > real * CONFIG_TRAJETO.razaoMaxima && ajustado - real > CONFIG_TRAJETO.folgaRazaoM) {
+      return { resultado: linhaReta(bloco, false), code };
+    }
+    return { resultado: { pedacos: segmentos.map(coordenadas => ({ coordenadas, ajustado: true })), aproximado: false, falhou: false }, code };
   } catch {
-    return linhaReta(true);
+    return { resultado: linhaReta(bloco, true), code: null };
   } finally {
     clearTimeout(timer);
   }
+}
+
+function lerCode(dados: unknown): string | null {
+  const code = (dados as RespostaMatch | null)?.code;
+  return typeof code === 'string' ? code : null;
 }
 
 // Coordenadas na ordem longitude,latitude; um raio por ponto; timestamps em segundos desde 1970

@@ -1,7 +1,21 @@
 import {
   CONFIG_TRAJETO, DependenciasTrajeto, PontoGps, comprimentoMetros, dividirEmBlocos, filtrarPontosProximos,
-  limparCacheTrajetos, montarUrl, timestampsDoBloco, tracarTrajeto
+  limparCacheTrajetos, montarUrl, tamanhoBlocoAtual, timestampsDoBloco, tracarTrajeto
 } from './trajeto';
+
+// Limite medido no OSRM público em 14/11/2026: 10 pontos "Ok", 11 ou mais "TooBig".
+const LIMITE_MEDIDO_OSRM = 10;
+
+function pontosNaUrl(url: string): number {
+  return url.split('?')[0].split(';').length;
+}
+
+// Imita o servidor com um limite de pontos: acima dele responde "TooBig" com HTTP 400.
+function servidorComLimite(limite: number) {
+  return async (url: string) => (pontosNaUrl(url) > limite
+    ? resposta({ code: 'TooBig', message: 'Too many trace coordinates' }, false)
+    : ecoDoBloco(url));
+}
 
 // Pontos em linha reta, a "passoM" metros um do outro (para o norte), 1 por segundo a partir de 10:00.
 function pontosEmLinha(qtd: number, passoM = 30, comHora = true): PontoGps[] {
@@ -55,15 +69,16 @@ describe('filtrarPontosProximos', () => {
 });
 
 describe('dividirEmBlocos', () => {
-  it('blocos de até 100 pontos (limite do OSRM público) com 1 ponto de sobreposição', () => {
-    expect(CONFIG_TRAJETO.tamanhoBloco).toBe(100);
-    const lista = Array.from({ length: 250 }, (_, i) => i);
+  it('blocos de até 8 pontos (com folga abaixo do limite medido do OSRM público) e 1 ponto de sobreposição', () => {
+    expect(CONFIG_TRAJETO.tamanhoBloco).toBe(8);
+    expect(CONFIG_TRAJETO.tamanhoBloco).toBeLessThan(LIMITE_MEDIDO_OSRM);
+    const lista = Array.from({ length: 20 }, (_, i) => i);
     const blocos = dividirEmBlocos(lista, CONFIG_TRAJETO.tamanhoBloco);
 
-    expect(blocos.map(b => b.length)).toEqual([100, 100, 52]);
-    expect(blocos[1][0]).toBe(blocos[0][99]);
-    expect(blocos[2][0]).toBe(blocos[1][99]);
-    expect(blocos[2][51]).toBe(249);
+    expect(blocos.map(b => b.length)).toEqual([8, 8, 6]);
+    expect(blocos[1][0]).toBe(blocos[0][7]);
+    expect(blocos[2][0]).toBe(blocos[1][7]);
+    expect(blocos[2][5]).toBe(19);
   });
 
   it('trilha pequena é um bloco só', () => {
@@ -169,24 +184,75 @@ describe('tracarTrajeto', () => {
     expect((await tracarTrajeto('d1', pontos, osrm.deps)).aproximado).toBe(false);
   });
 
-  it('trilha longa: blocos de até 100, um pedido por vez, com 1 s de intervalo', async () => {
+  it('trilha longa: blocos de até 8, um pedido por vez, com 1 s de intervalo', async () => {
     const osrm = falsoOsrm();
-    await tracarTrajeto('d1', pontosEmLinha(250), osrm.deps);
+    await tracarTrajeto('d1', pontosEmLinha(20), osrm.deps);
 
-    expect(osrm.urls.length).toBe(3);
-    expect(osrm.urls.map(u => u.split('?')[0].split(';').length)).toEqual([100, 100, 52]);
+    expect(osrm.urls.map(pontosNaUrl)).toEqual([8, 8, 6]);
     expect(osrm.esperas).toEqual([1000, 1000]);
     expect(osrm.maxSimultaneas()).toBe(1);
+  });
+
+  it('nenhum pedido passa do tamanho configurado (nem do limite medido do servidor)', async () => {
+    const osrm = falsoOsrm();
+    await tracarTrajeto('d1', pontosEmLinha(191), osrm.deps);
+
+    expect(osrm.urls.length).toBeGreaterThan(1);
+    for (const url of osrm.urls) {
+      expect(pontosNaUrl(url)).toBeLessThanOrEqual(CONFIG_TRAJETO.tamanhoBloco);
+      expect(pontosNaUrl(url)).toBeLessThanOrEqual(LIMITE_MEDIDO_OSRM);
+    }
   });
 
   it('um bloco que falha cai no plano B; os outros continuam pelas ruas', async () => {
     let n = 0;
     const osrm = falsoOsrm(async url => (++n === 2 ? resposta({}, false) : ecoDoBloco(url)));
-    const r = await tracarTrajeto('d1', pontosEmLinha(250), osrm.deps);
+    const r = await tracarTrajeto('d1', pontosEmLinha(20), osrm.deps);
 
     expect(r.aproximado).toBe(true);
     expect(r.pedacos.map(p => p.ajustado)).toEqual([true, false, true]);
-    expect(r.pedacos[1].coordenadas.length).toBe(100);
+    expect(r.pedacos[1].coordenadas.length).toBe(8);
+  });
+
+  describe('servidor responde "TooBig" (baixou o limite)', () => {
+    it('refaz o bloco dividido ao meio, um pedido por vez, e acerta pelas ruas', async () => {
+      const osrm = falsoOsrm(servidorComLimite(5));
+      const pontos = pontosEmLinha(8);
+      const r = await tracarTrajeto('d1', pontos, osrm.deps);
+
+      expect(osrm.urls.map(pontosNaUrl)).toEqual([8, 5, 4]);
+      expect(osrm.esperas).toEqual([1000, 1000]);
+      expect(osrm.maxSimultaneas()).toBe(1);
+      expect(r.aproximado).toBe(false);
+      expect(r.pedacos.map(p => p.ajustado)).toEqual([true, true]);
+      // As metades se encontram no ponto do meio (1 de sobreposição) e cobrem a trilha toda.
+      expect(r.pedacos[0].coordenadas[4]).toEqual(r.pedacos[1].coordenadas[0]);
+      expect(r.pedacos[1].coordenadas[3]).toEqual([pontos[7].latitude, pontos[7].longitude]);
+    });
+
+    it('guarda o tamanho que funcionou: o próximo diário já sai nesse tamanho, sem novo "TooBig"', async () => {
+      const osrm = falsoOsrm(servidorComLimite(5));
+      await tracarTrajeto('d1', pontosEmLinha(8), osrm.deps);
+      expect(tamanhoBlocoAtual()).toBe(5);
+
+      osrm.urls.length = 0;
+      const r = await tracarTrajeto('d2', pontosEmLinha(8), osrm.deps);
+      expect(osrm.urls.map(pontosNaUrl)).toEqual([5, 4]);
+      expect(r.aproximado).toBe(false);
+    });
+
+    it('servidor sempre "TooBig": no máximo 2 divisões; depois só esse trecho fica em linha reta e nada é aprendido', async () => {
+      const osrm = falsoOsrm(async () => resposta({ code: 'TooBig' }, false));
+      const pontos = pontosEmLinha(8);
+      const r = await tracarTrajeto('d1', pontos, osrm.deps);
+
+      // 8 -> (5 -> 3, 3) e (4 -> 3, 2): duas divisões e para.
+      expect(osrm.urls.map(pontosNaUrl)).toEqual([8, 5, 3, 3, 4, 3, 2]);
+      expect(osrm.maxSimultaneas()).toBe(1);
+      expect(r.aproximado).toBe(true);
+      expect(r.pedacos.every(p => !p.ajustado)).toBe(true);
+      expect(tamanhoBlocoAtual()).toBe(CONFIG_TRAJETO.tamanhoBloco);
+    });
   });
 
   describe('cache por diário', () => {
@@ -216,14 +282,14 @@ describe('tracarTrajeto', () => {
 
     it('diário ao vivo longo: recalcula só os blocos do fim, não o diário inteiro', async () => {
       const osrm = falsoOsrm();
-      await tracarTrajeto('d1', pontosEmLinha(250), osrm.deps);
+      await tracarTrajeto('d1', pontosEmLinha(20), osrm.deps);
       expect(osrm.urls.length).toBe(3);
 
       osrm.avancar(31_000);
-      await tracarTrajeto('d1', pontosEmLinha(260), osrm.deps);
-      // Blocos 1 e 2 (completos, 100 pontos) reaproveitados; só o 3º (que cresceu) vai ao OSRM.
+      await tracarTrajeto('d1', pontosEmLinha(22), osrm.deps);
+      // Blocos 1 e 2 (completos, 8 pontos) reaproveitados; só o 3º (que cresceu) vai ao OSRM.
       expect(osrm.urls.length).toBe(4);
-      expect(osrm.urls[3].split('?')[0].split(';').length).toBe(62);
+      expect(pontosNaUrl(osrm.urls[3])).toBe(8);
     });
 
     it('bloco que falhou (rede) é tentado de novo no próximo cálculo', async () => {
