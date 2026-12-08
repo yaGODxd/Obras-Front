@@ -15,6 +15,9 @@ export interface AbastecimentoDetalhado extends CamposHorarioSuspeito {
   motoristaFoto: string | null;
   veiculoAbastecidoId: string | null;
   veiculoAbastecidoDescricao: string | null;
+  // Só vem preenchido em abastecimento de comboio (veiculoAbastecidoId != null).
+  motoristaComboioLogin?: string | null;
+  motoristaComboioNome?: string | null;
 }
 
 // GET /abastecimentos/diario/{diarioId}: só os campos usados no detalhe do diário.
